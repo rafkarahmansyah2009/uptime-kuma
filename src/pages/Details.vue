@@ -145,6 +145,8 @@
                 </div>
             </div>
 
+            <ServerAssetDetails :config="monitor.config || {}" />
+
             <div class="shadow-box">
                 <div class="row">
                     <div class="col-md-8">
@@ -462,6 +464,7 @@ import "prismjs/components/prism-css";
 import { PrismEditor } from "vue-prism-editor";
 import "vue-prism-editor/dist/prismeditor.min.css";
 import ScreenshotDialog from "../components/ScreenshotDialog.vue";
+import ServerAssetDetails from "../components/ServerAssetDetails.vue";
 
 export default {
     components: {
@@ -477,6 +480,7 @@ export default {
         CertificateInfo,
         PrismEditor,
         ScreenshotDialog,
+        ServerAssetDetails,
     },
     data() {
         return {

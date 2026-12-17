@@ -5,6 +5,12 @@ import { z } from "zod";
  */
 export const monitorConfigSchema = z.object({
     systemServiceName: z.string().max(255).optional(),
+    localIp: z.string().max(255).optional(),
+    tailscaleIp: z.string().max(255).optional(),
+    operatingSystem: z.string().max(255).optional(),
+    hostLocation: z.string().max(255).optional(),
+    applicationPic: z.string().max(255).optional(),
+    runbook: z.string().max(10000).optional(),
 });
 
 export type MonitorConfig = z.infer<typeof monitorConfigSchema>;

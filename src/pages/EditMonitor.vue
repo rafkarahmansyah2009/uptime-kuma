@@ -3230,6 +3230,8 @@
                         </div>
                     </div>
 
+                    <ServerAssetFields v-model="monitor.config" />
+
                     <div class="fixed-bottom-bar p-3">
                         <button
                             id="monitor-submit-btn"
@@ -3288,6 +3290,7 @@ import isFQDN from "validator/lib/isFQDN";
 import isIP from "validator/lib/isIP";
 import HiddenInput from "../components/HiddenInput.vue";
 import EditMonitorConditions from "../components/EditMonitorConditions.vue";
+import ServerAssetFields from "../components/ServerAssetFields.vue";
 
 const toast = useToast();
 
@@ -3383,6 +3386,7 @@ export default {
         TagsManager,
         VueMultiselect,
         EditMonitorConditions,
+        ServerAssetFields,
     },
 
     data() {
@@ -4093,6 +4097,9 @@ message HealthCheckResponse {
                         }
 
                         this.monitor = res.monitor;
+                        if (!this.monitor.config || typeof this.monitor.config !== "object" || Array.isArray(this.monitor.config)) {
+                            this.monitor.config = {};
+                        }
 
                         if (this.isClone) {
                             /*
