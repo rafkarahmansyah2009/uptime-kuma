@@ -1,6 +1,7 @@
 <template>
     <transition ref="tableContainer" name="slide-fade" appear>
         <div v-if="$route.name === 'DashboardHome'">
+            <CriticalAlertBanner :down-monitors="downMonitors" @view-down="showDownOnly" />
             <ExecutiveKpiStrip />
 
             <h1 class="mb-3">
@@ -160,6 +161,7 @@ import Confirm from "../components/Confirm.vue";
 import ExecutiveKpiStrip from "../components/ExecutiveKpiStrip.vue";
 import DashboardQuickFilters from "../components/DashboardQuickFilters.vue";
 import NocWallboard from "../components/NocWallboard.vue";
+import CriticalAlertBanner from "../components/CriticalAlertBanner.vue";
 import { DOWN, PENDING, MAINTENANCE } from "../util.ts";
 
 export default {
@@ -171,6 +173,7 @@ export default {
         ExecutiveKpiStrip,
         DashboardQuickFilters,
         NocWallboard,
+        CriticalAlertBanner,
     },
     props: {
         calculatedHeight: {
@@ -201,6 +204,14 @@ export default {
         },
         tableColumnCount() {
             return this.showGroupColumn ? 5 : 4;
+        },
+        downMonitors() {
+            return Object.values(this.$root.monitorList).filter((monitor) => {
+                if (monitor.active === false) {
+                    return false;
+                }
+                return this.$root.lastHeartbeatList?.[monitor.id]?.status === DOWN;
+            });
         },
         filteredRecords() {
             const query = this.searchText.trim().toLowerCase();
@@ -271,6 +282,10 @@ export default {
     },
 
     methods: {
+        showDownOnly() {
+            this.activeFilter = "down";
+        },
+
         setViewMode(viewMode) {
             this.viewMode = viewMode;
             localStorage.setItem("dashboardViewMode", viewMode);
