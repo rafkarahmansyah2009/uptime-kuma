@@ -1,6 +1,8 @@
 <template>
     <transition ref="tableContainer" name="slide-fade" appear>
         <div v-if="$route.name === 'DashboardHome'">
+            <ExecutiveKpiStrip />
+
             <h1 class="mb-3">
                 {{ $t("Quick Stats") }}
             </h1>
@@ -117,6 +119,7 @@ import Status from "../components/Status.vue";
 import Datetime from "../components/Datetime.vue";
 import Pagination from "v-pagination-3";
 import Confirm from "../components/Confirm.vue";
+import ExecutiveKpiStrip from "../components/ExecutiveKpiStrip.vue";
 
 export default {
     components: {
@@ -124,6 +127,7 @@ export default {
         Status,
         Pagination,
         Confirm,
+        ExecutiveKpiStrip,
     },
     props: {
         calculatedHeight: {
