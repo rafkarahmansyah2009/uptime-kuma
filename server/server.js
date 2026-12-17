@@ -199,6 +199,7 @@ const { resetChrome } = require("./monitor-types/real-browser-monitor-type");
 const { EmbeddedMariaDB } = require("./embedded-mariadb");
 const { SetupDatabase } = require("./setup-database");
 const { chartSocketHandler } = require("./socket-handlers/chart-socket-handler");
+const { incidentSocketHandler } = require("./socket-handlers/incident-socket-handler");
 
 app.use(express.json());
 
@@ -1432,6 +1433,7 @@ app.use(function (req, res, next) {
         remoteBrowserSocketHandler(socket);
         generalSocketHandler(socket, server);
         chartSocketHandler(socket);
+        incidentSocketHandler(socket);
 
         log.debug("server", "added all socket handlers");
 

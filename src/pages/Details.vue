@@ -146,6 +146,12 @@
             </div>
 
             <ServerAssetDetails :config="monitor.config || {}" />
+            <IncidentAcknowledgement
+                :key="monitor.id"
+                :monitor-id="monitor.id"
+                :is-down="lastHeartBeat.status === 0"
+                :default-pic="$root.username || ''"
+            />
 
             <div class="shadow-box">
                 <div class="row">
@@ -465,6 +471,7 @@ import { PrismEditor } from "vue-prism-editor";
 import "vue-prism-editor/dist/prismeditor.min.css";
 import ScreenshotDialog from "../components/ScreenshotDialog.vue";
 import ServerAssetDetails from "../components/ServerAssetDetails.vue";
+import IncidentAcknowledgement from "../components/IncidentAcknowledgement.vue";
 
 export default {
     components: {
@@ -481,6 +488,7 @@ export default {
         PrismEditor,
         ScreenshotDialog,
         ServerAssetDetails,
+        IncidentAcknowledgement,
     },
     data() {
         return {
