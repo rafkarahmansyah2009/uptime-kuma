@@ -43,6 +43,25 @@
                     v-model:active-filter="activeFilter"
                     v-model:search-text="searchText"
                 />
+                <div class="view-mode-toggle mb-3" role="group" aria-label="Dashboard view mode">
+                    <button
+                        type="button"
+                        class="btn btn-sm"
+                        :class="viewMode === 'table' ? 'btn-primary active' : 'btn-outline-normal'"
+                        @click="setViewMode('table')"
+                    >
+                        Table
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-sm"
+                        :class="viewMode === 'wallboard' ? 'btn-primary active' : 'btn-outline-normal'"
+                        @click="setViewMode('wallboard')"
+                    >
+                        Wallboard
+                    </button>
+                </div>
+                <template v-if="viewMode === 'table'">
                 <div class="mb-3 text-end">
                     <button
                         class="btn btn-sm btn-outline-danger"
@@ -111,6 +130,13 @@
                         :options="paginationConfig"
                     />
                 </div>
+                </template>
+                <NocWallboard
+                    v-else
+                    :monitors="$root.monitorList"
+                    :active-filter="activeFilter"
+                    :search-text="searchText"
+                />
             </div>
         </div>
     </transition>
@@ -133,6 +159,7 @@ import Pagination from "v-pagination-3";
 import Confirm from "../components/Confirm.vue";
 import ExecutiveKpiStrip from "../components/ExecutiveKpiStrip.vue";
 import DashboardQuickFilters from "../components/DashboardQuickFilters.vue";
+import NocWallboard from "../components/NocWallboard.vue";
 import { DOWN, PENDING, MAINTENANCE } from "../util.ts";
 
 export default {
@@ -143,6 +170,7 @@ export default {
         Confirm,
         ExecutiveKpiStrip,
         DashboardQuickFilters,
+        NocWallboard,
     },
     props: {
         calculatedHeight: {
@@ -164,6 +192,7 @@ export default {
             clearingAllEvents: false,
             activeFilter: "all",
             searchText: "",
+            viewMode: "table",
         };
     },
     computed: {
@@ -220,6 +249,11 @@ export default {
     },
 
     mounted() {
+        const savedViewMode = localStorage.getItem("dashboardViewMode");
+        if (savedViewMode === "table" || savedViewMode === "wallboard") {
+            this.viewMode = savedViewMode;
+        }
+
         this.getImportantHeartbeatListLength();
 
         this.$root.emitter.on("newImportantHeartbeat", this.onNewImportantHeartbeat);
@@ -237,6 +271,11 @@ export default {
     },
 
     methods: {
+        setViewMode(viewMode) {
+            this.viewMode = viewMode;
+            localStorage.setItem("dashboardViewMode", viewMode);
+        },
+
         /**
          * Returns the group (parent) name for a monitor, or empty string if none.
          * @param {number} monitorID - The monitor ID.
@@ -400,5 +439,21 @@ table {
 
 .table-wrapper {
     overflow-x: auto;
+}
+
+.view-mode-toggle {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    .btn {
+        border-radius: 50rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .view-mode-toggle {
+        justify-content: flex-start;
+    }
 }
 </style>
