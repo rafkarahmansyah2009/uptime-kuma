@@ -39,6 +39,10 @@
             </div>
 
             <div class="shadow-box table-shadow-box table-wrapper">
+                <DashboardQuickFilters
+                    v-model:active-filter="activeFilter"
+                    v-model:search-text="searchText"
+                />
                 <div class="mb-3 text-end">
                     <button
                         class="btn btn-sm btn-outline-danger"
@@ -60,7 +64,7 @@
                     </thead>
                     <tbody>
                         <tr
-                            v-for="(beat, index) in displayedRecords"
+                            v-for="(beat, index) in filteredRecords"
                             :key="index"
                             :class="{ 'shadow-box': $root.windowWidth <= 550 }"
                         >
@@ -88,10 +92,18 @@
                                 {{ $t("No important events") }}
                             </td>
                         </tr>
+                        <tr v-else-if="filteredRecords.length === 0">
+                            <td :colspan="tableColumnCount">
+                                Tidak ada event/monitor yang cocok
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
 
-                <div class="d-flex justify-content-center kuma_pagination">
+                <div
+                    v-if="activeFilter === 'all' && searchText.trim() === ''"
+                    class="d-flex justify-content-center kuma_pagination"
+                >
                     <pagination
                         v-model="page"
                         :records="importantHeartBeatListLength"
@@ -120,6 +132,8 @@ import Datetime from "../components/Datetime.vue";
 import Pagination from "v-pagination-3";
 import Confirm from "../components/Confirm.vue";
 import ExecutiveKpiStrip from "../components/ExecutiveKpiStrip.vue";
+import DashboardQuickFilters from "../components/DashboardQuickFilters.vue";
+import { DOWN, PENDING, MAINTENANCE } from "../util.ts";
 
 export default {
     components: {
@@ -128,6 +142,7 @@ export default {
         Pagination,
         Confirm,
         ExecutiveKpiStrip,
+        DashboardQuickFilters,
     },
     props: {
         calculatedHeight: {
@@ -147,6 +162,8 @@ export default {
             importantHeartBeatListLength: 0,
             displayedRecords: [],
             clearingAllEvents: false,
+            activeFilter: "all",
+            searchText: "",
         };
     },
     computed: {
@@ -155,6 +172,39 @@ export default {
         },
         tableColumnCount() {
             return this.showGroupColumn ? 5 : 4;
+        },
+        filteredRecords() {
+            const query = this.searchText.trim().toLowerCase();
+
+            return this.displayedRecords.filter((beat) => {
+                let statusMatches = true;
+
+                if (this.activeFilter === "down") {
+                    statusMatches = beat.status === DOWN;
+                } else if (this.activeFilter === "pending") {
+                    statusMatches = beat.status === PENDING;
+                } else if (this.activeFilter === "maintenance") {
+                    statusMatches = beat.status === MAINTENANCE;
+                }
+
+                if (!statusMatches) {
+                    return false;
+                }
+
+                if (!query) {
+                    return true;
+                }
+
+                const monitor = this.$root.monitorList[beat.monitorID];
+                const groupName = this.getGroupName(beat.monitorID);
+                const searchableText = [
+                    monitor?.name,
+                    groupName,
+                    beat.msg,
+                ].filter((value) => value != null).join(" ").toLowerCase();
+
+                return searchableText.includes(query);
+            });
         },
     },
     watch: {
