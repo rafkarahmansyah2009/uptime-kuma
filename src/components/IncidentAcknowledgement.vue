@@ -6,11 +6,12 @@
                 <span v-if="incident?.acknowledgedAt" class="badge bg-success">
                     Acknowledged — {{ incident.acknowledgedBy }} · {{ formatDate(incident.acknowledgedAt) }}
                 </span>
+                    <span v-else-if="escalated" class="badge bg-warning text-dark">Escalated</span>
                 <span v-else-if="isDown" class="badge bg-danger">Down — belum acknowledged</span>
             </div>
 
             <button
-                v-if="isDown && !incident?.acknowledgedAt"
+                    v-if="isDown && !incident?.acknowledgedAt && canOperate"
                 type="button"
                 class="btn btn-danger"
                 :disabled="loading"
@@ -30,11 +31,11 @@
                 placeholder="Akar masalah, dampak, dan langkah solusi..."
             />
             <div class="rca-actions">
-                <button type="button" class="btn btn-primary btn-sm" :disabled="loading" @click="saveRca">
+                <button v-if="canOperate" type="button" class="btn btn-primary btn-sm" :disabled="loading" @click="saveRca">
                     Simpan RCA
                 </button>
                 <button
-                    v-if="isDown"
+                    v-if="isDown && canOperate"
                     type="button"
                     class="btn btn-outline-normal btn-sm"
                     :disabled="loading"
@@ -73,7 +74,13 @@ export default {
             rcaDraft: "",
             loading: false,
             loadSequence: 0,
+            escalated: false,
         };
+    },
+    computed: {
+        canOperate() {
+            return this.$root.opsRole !== "viewer";
+        },
     },
     watch: {
         monitorId: {
@@ -82,6 +89,7 @@ export default {
                 this.incident = null;
                 this.rcaDraft = "";
                 this.loading = false;
+                this.escalated = false;
                 this.loadSequence++;
                 this.loadIncident(this.monitorId, this.loadSequence);
             },
@@ -108,13 +116,14 @@ export default {
                 return;
             }
 
-            socket.emit("getMonitorOpsIncident", monitorID, (res) => {
+            socket.emit("getMonitorOpsIncident", monitorID, this.isDown, (res) => {
                 if (this.monitorId !== monitorID || sequence !== this.loadSequence) {
                     return;
                 }
                 if (res.ok) {
                     this.incident = res.incident;
                     this.rcaDraft = res.incident?.rca || "";
+                    this.escalated = !!res.escalated;
                 } else if (res.msg) {
                     this.$root.toastError(res.msg);
                 }

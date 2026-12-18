@@ -130,15 +130,15 @@
                         <font-awesome-icon icon="play" />
                         {{ $t("Resume") }}
                     </button>
-                    <router-link :to="'/edit/' + monitor.id" class="btn btn-normal">
+                    <router-link v-if="$root.opsRole !== 'viewer'" :to="'/edit/' + monitor.id" class="btn btn-normal">
                         <font-awesome-icon icon="edit" />
                         {{ $t("Edit") }}
                     </router-link>
-                    <router-link :to="'/clone/' + monitor.id" class="btn btn-normal">
+                    <router-link v-if="$root.opsRole !== 'viewer'" :to="'/clone/' + monitor.id" class="btn btn-normal">
                         <font-awesome-icon icon="clone" />
                         {{ $t("Clone") }}
                     </router-link>
-                    <button class="btn btn-normal text-danger" @click="deleteDialog">
+                    <button v-if="$root.opsRole !== 'viewer'" class="btn btn-normal text-danger" @click="deleteDialog">
                         <font-awesome-icon icon="trash" />
                         {{ $t("Delete") }}
                     </button>

@@ -36,6 +36,7 @@ export default {
                 initedSocketIO: false,
             },
             username: null,
+            opsRole: "admin",
             remember: localStorage.remember !== "0",
             allowLoginDialog: false, // Allowed to show login dialog, but "loggedIn" have to be true too. This exists because prevent the login dialog show 0.1s in first before the socket server auth-ed.
             loggedIn: false,
@@ -172,6 +173,10 @@ export default {
                 if (!this.$root.dashboardLoadProgress) {
                     this.$root.dashboardLoadProgress = 8;
                 }
+            });
+
+            socket.on("opsRole", (role) => {
+                this.opsRole = role;
             });
 
             socket.on("loginRequired", () => {

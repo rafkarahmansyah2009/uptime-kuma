@@ -51,6 +51,12 @@
                         Laporan SLA &amp; MTTR
                     </router-link>
                 </li>
+                <li v-if="$root.loggedIn" class="nav-item me-2">
+                    <router-link to="/audit-log" class="nav-link">
+                        <font-awesome-icon icon="stream" />
+                        Audit Log
+                    </router-link>
+                </li>
                 <li v-if="$root.loggedIn" class="nav-item">
                     <div class="dropdown dropdown-profile-pic">
                         <div class="nav-link" data-bs-toggle="dropdown">
@@ -152,6 +158,11 @@
             <router-link to="/sla-report" class="nav-link">
                 <div><font-awesome-icon icon="chart-bar" /></div>
                 SLA
+            </router-link>
+
+            <router-link to="/audit-log" class="nav-link">
+                <div><font-awesome-icon icon="stream" /></div>
+                Audit
             </router-link>
 
             <router-link to="/add" class="nav-link">

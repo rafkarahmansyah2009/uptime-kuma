@@ -20,6 +20,7 @@ import ManageMaintenance from "./pages/ManageMaintenance.vue";
 import APIKeys from "./components/settings/APIKeys.vue";
 import SetupDatabase from "./pages/SetupDatabase.vue";
 import SlaReport from "./pages/SlaReport.vue";
+import AuditLog from "./pages/AuditLog.vue";
 
 // Settings - Sub Pages
 import Appearance from "./components/settings/Appearance.vue";
@@ -87,6 +88,10 @@ const routes = [
                     {
                         path: "/sla-report",
                         component: SlaReport,
+                    },
+                    {
+                        path: "/audit-log",
+                        component: AuditLog,
                     },
                     {
                         path: "/settings",

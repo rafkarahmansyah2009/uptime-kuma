@@ -201,6 +201,7 @@ const { SetupDatabase } = require("./setup-database");
 const { chartSocketHandler } = require("./socket-handlers/chart-socket-handler");
 const { incidentSocketHandler } = require("./socket-handlers/incident-socket-handler");
 const { slaReportSocketHandler } = require("./socket-handlers/sla-report-socket-handler");
+const { itOpsSocketHandler, auditItOps, getItOpsRole } = require("./socket-handlers/it-ops-socket-handler");
 
 app.use(express.json());
 
@@ -424,6 +425,9 @@ app.use(function (req, res, next) {
         socket.on("add", async (monitor, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
                 let bean = R.dispense("monitor");
 
                 let notificationIDList = monitor.notificationIDList;
@@ -473,6 +477,7 @@ app.use(function (req, res, next) {
                 bean.validate();
 
                 await R.store(bean);
+                await auditItOps(socket.username || socket.userID, "add_monitor", String(bean.id), bean.name || "");
                 try {
                     await MonitorStats.initialize(bean.id);
                 } catch (e) {
@@ -510,6 +515,9 @@ app.use(function (req, res, next) {
             try {
                 let removeGroupChildren = false;
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 let bean = await R.findOne("monitor", " id = ? ", [monitor.id]);
 
@@ -664,6 +672,7 @@ app.use(function (req, res, next) {
                 if (removeGroupChildren) {
                     await Monitor.unlinkAllChildren(monitor.id);
                 }
+                await auditItOps(socket.username || socket.userID, "edit_monitor", String(bean.id), bean.name || "");
 
                 await updateMonitorNotification(bean.id, monitor.notificationIDList);
 
@@ -847,6 +856,9 @@ app.use(function (req, res, next) {
                 }
 
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 const startTime = Date.now();
 
@@ -891,6 +903,7 @@ app.use(function (req, res, next) {
 
                 // Delete the monitor itself
                 await Monitor.deleteMonitor(monitorID);
+                await auditItOps(socket.username || socket.userID, "delete_monitor", String(monitorID), monitor?.name || "");
 
                 // Fix #2880
                 apicache.clear();
@@ -1436,6 +1449,7 @@ app.use(function (req, res, next) {
         chartSocketHandler(socket);
         incidentSocketHandler(socket);
         slaReportSocketHandler(socket);
+        itOpsSocketHandler(socket);
 
         log.debug("server", "added all socket handlers");
 
@@ -1516,6 +1530,15 @@ async function updateMonitorNotification(monitorID, notificationIDList) {
  */
 async function afterLogin(socket, user) {
     socket.userID = user.id;
+    socket.username = user.username;
+    socket.role = user.role;
+    try {
+        const customRole = await R.findOne("it_ops_user_role", " username = ? ", [user.username]);
+        socket.opsRole = customRole?.role || (user.role === "admin" ? "admin" : "viewer");
+    } catch (e) {
+        socket.opsRole = user.role === "admin" ? "admin" : "viewer";
+    }
+    socket.emit("opsRole", socket.opsRole);
     socket.join(user.id);
     socket.join(socketRoom);
 
