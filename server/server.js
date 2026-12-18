@@ -200,6 +200,7 @@ const { EmbeddedMariaDB } = require("./embedded-mariadb");
 const { SetupDatabase } = require("./setup-database");
 const { chartSocketHandler } = require("./socket-handlers/chart-socket-handler");
 const { incidentSocketHandler } = require("./socket-handlers/incident-socket-handler");
+const { slaReportSocketHandler } = require("./socket-handlers/sla-report-socket-handler");
 
 app.use(express.json());
 
@@ -1434,6 +1435,7 @@ app.use(function (req, res, next) {
         generalSocketHandler(socket, server);
         chartSocketHandler(socket);
         incidentSocketHandler(socket);
+        slaReportSocketHandler(socket);
 
         log.debug("server", "added all socket handlers");
 
