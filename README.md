@@ -1,3 +1,9 @@
+## IT Ops Upgrade (branch feature)
+
+Branch `feat/it-ops-upgrade` menambahkan dashboard NOC, Server Asset Card/Runbook, Incident Operations, laporan SLA & MTTR, Audit Log, eskalasi, dan RBAC ringan. Dokumentasi lengkap, daftar fitur, rumus, rute pengujian, dan panduan lokal tersedia di [README_IT_OPS.md](./README_IT_OPS.md).
+
+---
+
 <div align="center" width="100%">
     <img src="./public/icon.svg" width="128" alt="Uptime Kuma Logo" />
 </div>
