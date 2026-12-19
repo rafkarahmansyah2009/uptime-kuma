@@ -21,7 +21,7 @@ Branch ini menambahkan lapisan frontend dan dukungan backend tanpa mengganti sis
 
 ## QA & smoke test terbaru
 
-Catatan berikut berdasarkan perubahan terbaru pada working tree branch:
+Catatan berikut telah diterapkan pada commit `ca82f562` (`fix(it-ops): resolve audit log refresh, select caret, badge contrast, and mobile table`) di branch `feat/it-ops-upgrade`:
 
 - Audit Log dibuat refresh otomatis setelah perubahan role atau aturan eskalasi, sehingga daftar aktivitas tidak perlu reload manual.
 - Penyimpanan aturan eskalasi memakai pola upsert aman untuk insert maupun update, sehingga aturan yang sudah ada tidak gagal saat disimpan ulang.
@@ -31,7 +31,7 @@ Catatan berikut berdasarkan perubahan terbaru pada working tree branch:
 
 ## File utama per tahap
 
-Daftar berikut dihitung dari `git diff --name-only master...HEAD` pada branch `feat/it-ops-upgrade`, ditambah file yang merupakan perubahan QA belum committed pada saat dokumentasi ini dibuat.
+Daftar berikut dihitung dari `git diff --name-only master...HEAD` pada branch `feat/it-ops-upgrade`, dengan perubahan QA terbaru pada commit `ca82f562`.
 
 ### Tahap 1 — Dashboard IT Ops
 
@@ -89,7 +89,7 @@ Daftar berikut dihitung dari `git diff --name-only master...HEAD` pada branch `f
 | `server/socket-handlers/incident-socket-handler.js` | Audit incident dan eskalasi. |
 | `db/knex_migrations/2026-12-18-0000-add-it-ops-rbac-escalation-audit.js` | Tabel audit, rule eskalasi, dan role operasional. |
 
-Perubahan QA belum diurutkan sebagai tahap terpisah; file berikut juga terlibat pada working tree saat dokumen ini dibuat:
+Perubahan QA terbaru mencakup file berikut:
 
 - `src/assets/app.scss`
 - `src/components/ServerAssetDetails.vue`
