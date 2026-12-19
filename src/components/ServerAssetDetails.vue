@@ -113,6 +113,13 @@ export default {
     border-radius: 50rem;
 }
 
+.runbook-tabs .btn-primary {
+    color: #064e3b;
+    background-color: #5cdd8b;
+    border-color: #5cdd8b;
+    font-weight: 600;
+}
+
 @media (max-width: 767.98px) {
     .asset-grid {
         grid-template-columns: 1fr;

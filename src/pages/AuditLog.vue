@@ -50,8 +50,8 @@
 
         <div class="shadow-box">
             <h2 class="h5">Audit Log Aktivitas IT Ops</h2>
-            <div class="table-responsive">
-                <table v-if="logs.length > 0" class="table table-borderless">
+            <div class="table-responsive audit-log-table-wrapper">
+                <table v-if="logs.length > 0" class="table table-borderless mb-0 audit-log-table">
                     <thead><tr><th>Waktu WIB</th><th>User</th><th>Aksi</th><th>Target</th><th>Detail</th></tr></thead>
                     <tbody>
                         <tr v-for="log in logs" :key="log.id">
@@ -122,7 +122,9 @@ export default {
             this.$root.getSocket().emit("setItOpsUserRole", user.username, user.role, (res) => {
                 if (!res.ok) {
                     this.$root.toastError(res.msg);
+                    return;
                 }
+                this.loadLogs();
             });
         },
         loadRule() {
@@ -141,7 +143,9 @@ export default {
             this.$root.getSocket().emit("setEscalationRule", Number(this.selectedMonitor), this.thresholdMinutes, (res) => {
                 if (!res.ok) {
                     this.$root.toastError(res.msg);
+                    return;
                 }
+                this.loadLogs();
             });
         },
         formatWib(value) {
@@ -168,5 +172,16 @@ export default {
 <style lang="scss" scoped>
 .audit-log-page {
     max-width: 1200px;
+}
+
+.audit-log-table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.audit-log-table {
+    min-width: 560px;
 }
 </style>

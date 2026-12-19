@@ -78,14 +78,13 @@ module.exports.itOpsSocketHandler = (socket) => {
                 throw new Error("Invalid role");
             }
 
-            let bean = await R.findOne("it_ops_user_role", " username = ? ", [username]);
-            if (!bean) {
-                bean = R.dispense("it_ops_user_role");
-                bean.username = username;
+            const updatedAt = R.isoDateTime(dayjs.utc());
+            const existing = await R.findOne("it_ops_user_role", " username = ? ", [username]);
+            if (existing) {
+                await R.exec("UPDATE it_ops_user_role SET role = ?, updated_at = ? WHERE username = ?", [role, updatedAt, username]);
+            } else {
+                await R.exec("INSERT INTO it_ops_user_role (username, role, updated_at) VALUES (?, ?, ?)", [username, role, updatedAt]);
             }
-            bean.role = role;
-            bean.updated_at = R.isoDateTime(dayjs.utc());
-            await R.store(bean);
             await audit(socket.username || socket.userID, "change_role", username, `Role changed to ${role}`);
             callback({ ok: true });
         } catch (error) {
@@ -124,16 +123,14 @@ module.exports.itOpsSocketHandler = (socket) => {
                 throw new Error("Invalid escalation threshold");
             }
 
-            let rule = await R.findOne("it_ops_escalation_rule", " monitor_id = ? ", [monitorID]);
-            if (!rule) {
-                rule = R.dispense("it_ops_escalation_rule");
-                rule.monitor_id = monitorID;
+            const existing = await R.findOne("it_ops_escalation_rule", " monitor_id = ? ", [monitorID]);
+            if (existing) {
+                await R.exec("UPDATE it_ops_escalation_rule SET threshold_minutes = ?, escalated_at = NULL WHERE monitor_id = ?", [threshold, monitorID]);
+            } else {
+                await R.exec("INSERT INTO it_ops_escalation_rule (monitor_id, threshold_minutes, escalated_at) VALUES (?, ?, NULL)", [monitorID, threshold]);
             }
-            rule.threshold_minutes = threshold;
-            rule.escalated_at = null;
-            await R.store(rule);
             await audit(socket.username || socket.userID, "change_escalation", String(monitorID), `Threshold ${threshold} minutes`);
-            callback({ ok: true, rule: { monitorID: rule.monitor_id, thresholdMinutes: rule.threshold_minutes } });
+            callback({ ok: true, rule: { monitorID, thresholdMinutes: threshold } });
         } catch (error) {
             callback({ ok: false, msg: error.message });
         }

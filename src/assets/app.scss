@@ -30,6 +30,23 @@ textarea.form-control {
     border-radius: 19px;
 }
 
+.form-select {
+    /* stylelint-disable-next-line property-no-vendor-prefix */
+    -webkit-appearance: none;
+    /* stylelint-disable-next-line property-no-vendor-prefix */
+    -moz-appearance: none;
+    appearance: none;
+
+    /* stylelint-disable-next-line selector-pseudo-element-no-unknown */
+    &::picker-icon {
+        display: none;
+    }
+
+    &::-ms-expand {
+        display: none;
+    }
+}
+
 ::-webkit-scrollbar {
     width: 10px;
 }
