@@ -2,6 +2,7 @@ const { log } = require("../../src/util");
 const { Settings } = require("../settings");
 const { sendInfo } = require("../client");
 const { checkLogin } = require("../util");
+const { assertNotViewer } = require("./it-ops-socket-handler");
 const { games } = require("gamedig");
 const { testChrome } = require("../monitor-types/real-browser-monitor-type");
 const { getPM2ProcessList } = require("../util/pm2");
@@ -45,6 +46,7 @@ module.exports.generalSocketHandler = (socket, server) => {
     socket.on("initServerTimezone", async (timezone) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify server settings");
             log.debug("generalSocketHandler", "Timezone: " + timezone);
             await Settings.set("initServerTimezone", true);
             await server.setTimezone(timezone);
@@ -84,9 +86,10 @@ module.exports.generalSocketHandler = (socket, server) => {
         }
     });
 
-    socket.on("testChrome", (executable, callback) => {
+    socket.on("testChrome", async (executable, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "test Chrome");
             // Just noticed that await call could block the whole socket.io server!!! Use pure promise instead.
             testChrome(executable)
                 .then((version) => {
@@ -152,6 +155,7 @@ module.exports.generalSocketHandler = (socket, server) => {
     socket.on("disconnectOtherSocketClients", async () => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "disconnect other sessions");
             server.disconnectAllSocketClients(socket.userID, socket.id);
         } catch (e) {
             log.warn("disconnectAllSocketClients", e.message);

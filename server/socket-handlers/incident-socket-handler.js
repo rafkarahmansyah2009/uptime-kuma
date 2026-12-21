@@ -1,7 +1,7 @@
 const dayjs = require("dayjs");
 const { R } = require("redbean-node");
 const { checkLogin } = require("../util");
-const { auditItOps } = require("./it-ops-socket-handler");
+const { auditItOps, getItOpsRole } = require("./it-ops-socket-handler");
 
 /**
  * Resolve the socket operational role.
@@ -9,7 +9,7 @@ const { auditItOps } = require("./it-ops-socket-handler");
  * @returns {Promise<string>} Operational role
  */
 async function getOpsRole(socket) {
-    return socket.opsRole || (socket.role === "admin" ? "admin" : "viewer");
+    return getItOpsRole(socket);
 }
 
 /**
@@ -94,7 +94,7 @@ module.exports.incidentSocketHandler = (socket) => {
             }
 
             if (!incident.acknowledged_at) {
-                incident.acknowledged_by = String(acknowledgedBy || "").trim() || "Teknisi";
+                incident.acknowledged_by = socket.username || "Teknisi";
                 incident.acknowledged_at = now;
                 await R.store(incident);
                 await auditItOps(socket.username || socket.userID, "acknowledge_incident", String(monitorID), `Acknowledged by ${incident.acknowledged_by}`);

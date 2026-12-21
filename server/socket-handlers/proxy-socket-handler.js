@@ -1,4 +1,5 @@
 const { checkLogin } = require("../util");
+const { assertNotViewer } = require("./it-ops-socket-handler");
 const { Proxy } = require("../proxy");
 const { sendProxyList } = require("../client");
 const { UptimeKumaServer } = require("../uptime-kuma-server");
@@ -13,6 +14,7 @@ module.exports.proxySocketHandler = (socket) => {
     socket.on("addProxy", async (proxy, proxyID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify proxies");
 
             const proxyBean = await Proxy.save(proxy, proxyID, socket.userID);
             await sendProxyList(socket);
@@ -39,6 +41,7 @@ module.exports.proxySocketHandler = (socket) => {
     socket.on("deleteProxy", async (proxyID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify proxies");
 
             await Proxy.delete(proxyID);
             await sendProxyList(socket);

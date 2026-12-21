@@ -1,5 +1,6 @@
 const { R } = require("redbean-node");
 const { checkLogin } = require("../util");
+const { assertNotViewer } = require("./it-ops-socket-handler");
 const dayjs = require("dayjs");
 const { log } = require("../../src/util");
 const ImageDataURI = require("../image-data-uri");
@@ -34,6 +35,7 @@ module.exports.statusPageSocketHandler = (socket) => {
     socket.on("postIncident", async (slug, incident, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify status pages");
 
             let statusPageID = await StatusPage.slugToID(slug);
 
@@ -84,6 +86,7 @@ module.exports.statusPageSocketHandler = (socket) => {
     socket.on("unpinIncident", async (slug, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify status pages");
 
             let statusPageID = await StatusPage.slugToID(slug);
 
@@ -124,6 +127,7 @@ module.exports.statusPageSocketHandler = (socket) => {
     socket.on("editIncident", async (slug, incidentID, incident, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify status pages");
 
             let statusPageID = await StatusPage.slugToID(slug);
             if (!statusPageID) {
@@ -187,6 +191,7 @@ module.exports.statusPageSocketHandler = (socket) => {
     socket.on("deleteIncident", async (slug, incidentID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify status pages");
 
             let statusPageID = await StatusPage.slugToID(slug);
             if (!statusPageID) {
@@ -227,6 +232,7 @@ module.exports.statusPageSocketHandler = (socket) => {
     socket.on("resolveIncident", async (slug, incidentID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify status pages");
 
             let statusPageID = await StatusPage.slugToID(slug);
             if (!statusPageID) {
@@ -292,6 +298,7 @@ module.exports.statusPageSocketHandler = (socket) => {
     socket.on("saveStatusPage", async (slug, config, imgDataUrl, publicGroupList, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify status pages");
 
             // Save Config
             let statusPage = await R.findOne("status_page", " slug = ? ", [slug]);
@@ -437,6 +444,7 @@ module.exports.statusPageSocketHandler = (socket) => {
     socket.on("addStatusPage", async (title, slug, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify status pages");
 
             title = title?.trim();
             slug = slug?.trim();
@@ -485,6 +493,7 @@ module.exports.statusPageSocketHandler = (socket) => {
 
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify status pages");
 
             let statusPageID = await StatusPage.slugToID(slug);
 

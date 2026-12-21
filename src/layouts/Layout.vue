@@ -33,7 +33,7 @@
             </a>
 
             <ul class="nav nav-pills">
-                <li v-if="$root.loggedIn" class="nav-item me-2">
+                <li v-if="$root.loggedIn && $root.opsRole !== 'viewer'" class="nav-item me-2">
                     <router-link to="/manage-status-page" class="nav-link">
                         <font-awesome-icon icon="stream" />
                         {{ $t("Status Pages") }}
@@ -84,7 +84,7 @@
                             <li><hr class="dropdown-divider" /></li>
 
                             <!-- Functions -->
-                            <li>
+                            <li v-if="$root.opsRole !== 'viewer'">
                                 <router-link
                                     to="/maintenance"
                                     class="dropdown-item"
@@ -95,7 +95,7 @@
                                 </router-link>
                             </li>
 
-                            <li>
+                            <li v-if="$root.opsRole !== 'viewer'">
                                 <router-link
                                     to="/settings/general"
                                     class="dropdown-item"
@@ -165,12 +165,12 @@
                 Audit
             </router-link>
 
-            <router-link to="/add" class="nav-link">
+            <router-link v-if="$root.opsRole !== 'viewer'" to="/add" class="nav-link">
                 <div><font-awesome-icon icon="plus" /></div>
                 {{ $t("Add") }}
             </router-link>
 
-            <router-link to="/settings" class="nav-link">
+            <router-link v-if="$root.opsRole !== 'viewer'" to="/settings" class="nav-link">
                 <div><font-awesome-icon icon="cog" /></div>
                 {{ $t("Settings") }}
             </router-link>

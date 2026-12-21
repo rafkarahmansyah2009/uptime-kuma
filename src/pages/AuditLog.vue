@@ -2,23 +2,38 @@
     <div class="audit-log-page">
         <h1 class="mb-3">Audit Log &amp; IT Ops</h1>
 
-        <div v-if="role === 'admin'" class="shadow-box mb-3">
+        <div v-if="effectiveRole === 'admin'" class="shadow-box mb-3">
             <h2 class="h5">Role Operasional</h2>
             <div class="table-responsive">
                 <table class="table table-borderless">
                     <thead><tr><th>User</th><th>Role</th><th></th></tr></thead>
                     <tbody>
                         <tr v-for="user in users" :key="user.username">
-                            <td>{{ user.username }}</td>
                             <td>
-                                <select v-model="user.role" class="form-select form-select-sm" aria-label="Role">
+                                {{ user.username }}
+                                <span v-if="user.username === currentUsername" class="text-secondary">(Anda)</span>
+                            </td>
+                            <td>
+                                <select
+                                    v-model="user.draftRole"
+                                    class="form-select form-select-sm"
+                                    aria-label="Role"
+                                    :disabled="user.username === currentUsername || user.saving"
+                                >
                                     <option value="admin">admin</option>
                                     <option value="operator">operator</option>
                                     <option value="viewer">viewer</option>
                                 </select>
                             </td>
                             <td>
-                                <button type="button" class="btn btn-sm btn-primary" @click="saveRole(user)">Simpan</button>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-primary"
+                                    :disabled="user.username === currentUsername || user.saving || user.draftRole === user.role"
+                                    @click="saveRole(user)"
+                                >
+                                    Simpan
+                                </button>
                             </td>
                         </tr>
                     </tbody>
@@ -26,7 +41,7 @@
             </div>
         </div>
 
-        <div v-if="role !== 'viewer'" class="shadow-box mb-3">
+        <div v-if="effectiveRole !== 'viewer'" class="shadow-box mb-3">
             <h2 class="h5">Aturan Eskalasi</h2>
             <div class="row g-3 align-items-end">
                 <div class="col-md-6">
@@ -43,7 +58,14 @@
                     <input id="escalation-minutes" v-model.number="thresholdMinutes" type="number" min="1" class="form-control" />
                 </div>
                 <div class="col-md-3">
-                    <button type="button" class="btn btn-primary" :disabled="!selectedMonitor" @click="saveRule">Simpan Aturan</button>
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        :disabled="!selectedMonitor || savingRule || !ruleDirty"
+                        @click="saveRule"
+                    >
+                        Simpan Aturan
+                    </button>
                 </div>
             </div>
         </div>
@@ -75,12 +97,29 @@ export default {
     data() {
         return {
             role: "viewer",
+            currentUsername: "",
             users: [],
             logs: [],
             monitors: [],
             selectedMonitor: "",
             thresholdMinutes: 15,
+            savedThresholdMinutes: null,
+            savingRule: false,
         };
+    },
+    computed: {
+        effectiveRole() {
+            return this.$root.opsRole || this.role;
+        },
+        ruleDirty() {
+            if (!this.selectedMonitor) {
+                return false;
+            }
+            if (this.savedThresholdMinutes === null) {
+                return true;
+            }
+            return Number(this.thresholdMinutes) !== Number(this.savedThresholdMinutes);
+        },
     },
     mounted() {
         this.monitors = Object.values(this.$root.monitorList || {})
@@ -103,9 +142,18 @@ export default {
                 return;
             }
             socket.emit("getItOpsState", (res) => {
-                if (res.ok) {
+                if (res && res.ok) {
                     this.role = res.role;
-                    this.users = res.users || [];
+                    this.currentUsername = res.username || this.$root.username || "";
+                    if (this.$root.opsRole !== res.role) {
+                        this.$root.opsRole = res.role;
+                    }
+                    this.users = (res.users || []).map((user) => ({
+                        username: user.username,
+                        role: user.role,
+                        draftRole: user.role,
+                        saving: false,
+                    }));
                 }
                 this.loadLogs();
             });
@@ -119,11 +167,30 @@ export default {
             });
         },
         saveRole(user) {
-            this.$root.getSocket().emit("setItOpsUserRole", user.username, user.role, (res) => {
-                if (!res.ok) {
-                    this.$root.toastError(res.msg);
+            const newRole = user.draftRole;
+            if (!["admin", "operator", "viewer"].includes(newRole)) {
+                this.$root.toastError("Role tidak valid");
+                return;
+            }
+            if (newRole === user.role) {
+                return;
+            }
+            if (user.username === this.currentUsername) {
+                this.$root.toastError("Tidak dapat mengubah role akun sendiri");
+                return;
+            }
+            if (user.saving) {
+                return;
+            }
+            user.saving = true;
+            this.$root.getSocket().emit("setItOpsUserRole", user.username, newRole, (res) => {
+                user.saving = false;
+                if (!res || !res.ok) {
+                    user.draftRole = user.role;
+                    this.$root.toastError((res && res.msg) || "Gagal mengubah role");
                     return;
                 }
+                user.role = newRole;
                 this.loadLogs();
             });
         },
@@ -131,20 +198,37 @@ export default {
             if (!this.selectedMonitor) {
                 return;
             }
+            this.savedThresholdMinutes = null;
             this.$root.getSocket().emit("getEscalationRule", Number(this.selectedMonitor), (res) => {
-                if (res.ok && res.rule) {
+                if (res && res.ok && res.rule) {
                     this.thresholdMinutes = res.rule.thresholdMinutes;
+                    this.savedThresholdMinutes = Number(res.rule.thresholdMinutes);
                 } else {
                     this.thresholdMinutes = 15;
+                    this.savedThresholdMinutes = null;
                 }
             });
         },
         saveRule() {
-            this.$root.getSocket().emit("setEscalationRule", Number(this.selectedMonitor), this.thresholdMinutes, (res) => {
-                if (!res.ok) {
-                    this.$root.toastError(res.msg);
+            if (!this.selectedMonitor || this.savingRule) {
+                return;
+            }
+            const threshold = Number(this.thresholdMinutes);
+            if (!Number.isInteger(threshold) || threshold < 1) {
+                this.$root.toastError("Threshold eskalasi tidak valid");
+                return;
+            }
+            if (this.savedThresholdMinutes !== null && threshold === this.savedThresholdMinutes) {
+                return;
+            }
+            this.savingRule = true;
+            this.$root.getSocket().emit("setEscalationRule", Number(this.selectedMonitor), threshold, (res) => {
+                this.savingRule = false;
+                if (!res || !res.ok) {
+                    this.$root.toastError((res && res.msg) || "Gagal menyimpan aturan eskalasi");
                     return;
                 }
+                this.savedThresholdMinutes = threshold;
                 this.loadLogs();
             });
         },

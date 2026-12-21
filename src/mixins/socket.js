@@ -36,7 +36,7 @@ export default {
                 initedSocketIO: false,
             },
             username: null,
-            opsRole: "admin",
+            opsRole: "viewer",
             remember: localStorage.remember !== "0",
             allowLoginDialog: false, // Allowed to show login dialog, but "loggedIn" have to be true too. This exists because prevent the login dialog show 0.1s in first before the socket server auth-ed.
             loggedIn: false,

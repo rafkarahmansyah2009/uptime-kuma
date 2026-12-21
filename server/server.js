@@ -201,7 +201,7 @@ const { SetupDatabase } = require("./setup-database");
 const { chartSocketHandler } = require("./socket-handlers/chart-socket-handler");
 const { incidentSocketHandler } = require("./socket-handlers/incident-socket-handler");
 const { slaReportSocketHandler } = require("./socket-handlers/sla-report-socket-handler");
-const { itOpsSocketHandler, auditItOps, getItOpsRole } = require("./socket-handlers/it-ops-socket-handler");
+const { itOpsSocketHandler, auditItOps, getItOpsRole, assertNotViewer } = require("./socket-handlers/it-ops-socket-handler");
 
 app.use(express.json());
 
@@ -812,6 +812,9 @@ app.use(function (req, res, next) {
         socket.on("resumeMonitor", async (monitorID, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
                 await startMonitor(socket.userID, monitorID);
                 await server.sendUpdateMonitorIntoList(socket, monitorID);
 
@@ -831,6 +834,9 @@ app.use(function (req, res, next) {
         socket.on("pauseMonitor", async (monitorID, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
                 await pauseMonitor(socket.userID, monitorID);
                 await server.sendUpdateMonitorIntoList(socket, monitorID);
 
@@ -962,6 +968,9 @@ app.use(function (req, res, next) {
         socket.on("addTag", async (tag, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 let bean = R.dispense("tag");
                 bean.name = tag.name;
@@ -983,6 +992,9 @@ app.use(function (req, res, next) {
         socket.on("editTag", async (tag, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 let bean = await R.findOne("tag", " id = ? ", [tag.id]);
                 if (bean == null) {
@@ -1014,6 +1026,9 @@ app.use(function (req, res, next) {
         socket.on("deleteTag", async (tagID, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 await R.exec("DELETE FROM tag WHERE id = ? ", [tagID]);
 
@@ -1033,6 +1048,9 @@ app.use(function (req, res, next) {
         socket.on("addMonitorTag", async (tagID, monitorID, value, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 await R.exec("INSERT INTO monitor_tag (tag_id, monitor_id, value) VALUES (?, ?, ?)", [
                     tagID,
@@ -1058,6 +1076,9 @@ app.use(function (req, res, next) {
         socket.on("editMonitorTag", async (tagID, monitorID, value, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 await R.exec("UPDATE monitor_tag SET value = ? WHERE tag_id = ? AND monitor_id = ?", [
                     value,
@@ -1083,6 +1104,9 @@ app.use(function (req, res, next) {
         socket.on("deleteMonitorTag", async (tagID, monitorID, value, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 await R.exec("DELETE FROM monitor_tag WHERE tag_id = ? AND monitor_id = ? AND value = ?", [
                     tagID,
@@ -1194,6 +1218,7 @@ app.use(function (req, res, next) {
         socket.on("setSettings", async (data, currentPassword, callback) => {
             try {
                 checkLogin(socket);
+                await assertNotViewer(socket, "modify settings");
 
                 // If currently is disabled auth, don't need to check
                 // Disabled Auth + Want to Disable Auth => No Check
@@ -1267,6 +1292,7 @@ app.use(function (req, res, next) {
         socket.on("addNotification", async (notification, notificationID, callback) => {
             try {
                 checkLogin(socket);
+                await assertNotViewer(socket, "modify notifications");
 
                 let notificationBean = await Notification.save(notification, notificationID, socket.userID);
                 await sendNotificationList(socket);
@@ -1288,6 +1314,7 @@ app.use(function (req, res, next) {
         socket.on("deleteNotification", async (notificationID, callback) => {
             try {
                 checkLogin(socket);
+                await assertNotViewer(socket, "modify notifications");
 
                 await Notification.delete(notificationID);
                 await sendNotificationList(socket);
@@ -1308,6 +1335,7 @@ app.use(function (req, res, next) {
         socket.on("testNotification", async (notification, callback) => {
             try {
                 checkLogin(socket);
+                await assertNotViewer(socket, "test notifications");
 
                 let msg = await Notification.send(notification, notification.name + " Testing");
 
@@ -1363,6 +1391,9 @@ app.use(function (req, res, next) {
         socket.on("clearEvents", async (monitorID, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 log.info("manage", `Clear Events Monitor: ${monitorID} User ID: ${socket.userID}`);
 
@@ -1382,6 +1413,9 @@ app.use(function (req, res, next) {
         socket.on("clearHeartbeats", async (monitorID, callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 log.info("manage", `Clear Heartbeats Monitor: ${monitorID} User ID: ${socket.userID}`);
 
@@ -1410,6 +1444,9 @@ app.use(function (req, res, next) {
         socket.on("clearStatistics", async (callback) => {
             try {
                 checkLogin(socket);
+                if (await getItOpsRole(socket) === "viewer") {
+                    throw new Error("Viewer role cannot modify monitors");
+                }
 
                 log.info("manage", `Clear Statistics User ID: ${socket.userID}`);
 
@@ -1532,12 +1569,7 @@ async function afterLogin(socket, user) {
     socket.userID = user.id;
     socket.username = user.username;
     socket.role = user.role;
-    try {
-        const customRole = await R.findOne("it_ops_user_role", " username = ? ", [user.username]);
-        socket.opsRole = customRole?.role || (user.role === "admin" ? "admin" : "viewer");
-    } catch (e) {
-        socket.opsRole = user.role === "admin" ? "admin" : "viewer";
-    }
+    socket.opsRole = await getItOpsRole(socket);
     socket.emit("opsRole", socket.opsRole);
     socket.join(user.id);
     socket.join(socketRoom);

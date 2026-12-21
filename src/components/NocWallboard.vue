@@ -58,6 +58,9 @@ export default {
             const query = this.searchText.trim().toLowerCase();
 
             return Object.values(this.monitors).filter((monitor) => {
+                if (monitor.type === "group" || monitor.active === false) {
+                    return false;
+                }
                 const status = this.$root.lastHeartbeatList?.[monitor.id]?.status;
 
                 if (this.activeFilter === "down" && status !== DOWN) {
@@ -133,12 +136,20 @@ export default {
         },
 
         formatLatency(monitorID) {
-            const value = Number(this.$root.avgPingList?.[monitorID]);
+            const raw = this.$root.avgPingList?.[monitorID];
+            if (raw === null || raw === undefined || raw === "") {
+                return "—";
+            }
+            const value = Number(raw);
             return Number.isFinite(value) && value >= 0 ? `${Math.round(value)} ms` : "—";
         },
 
         formatUptime(monitorID) {
-            const value = Number(this.$root.uptimeList?.[`${monitorID}_24`]);
+            const raw = this.$root.uptimeList?.[`${monitorID}_24`];
+            if (raw === null || raw === undefined || raw === "") {
+                return "—";
+            }
+            const value = Number(raw);
             if (!Number.isFinite(value)) {
                 return "—";
             }

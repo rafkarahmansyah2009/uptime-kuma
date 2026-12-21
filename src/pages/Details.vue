@@ -117,12 +117,16 @@
 
             <div class="functions">
                 <div class="btn-group" role="group">
-                    <button v-if="monitor.active" class="btn btn-normal" @click="pauseDialog">
+                    <button
+                        v-if="$root.opsRole !== 'viewer' && monitor.active"
+                        class="btn btn-normal"
+                        @click="pauseDialog"
+                    >
                         <font-awesome-icon icon="pause" />
                         {{ $t("Pause") }}
                     </button>
                     <button
-                        v-if="!monitor.active"
+                        v-if="$root.opsRole !== 'viewer' && !monitor.active"
                         class="btn btn-primary"
                         :disabled="monitor.forceInactive"
                         @click="resumeMonitor"

@@ -1,5 +1,6 @@
 const { sendDockerHostList } = require("../client");
 const { checkLogin } = require("../util");
+const { assertNotViewer } = require("./it-ops-socket-handler");
 const { DockerHost } = require("../docker");
 const { log } = require("../../src/util");
 
@@ -12,6 +13,7 @@ module.exports.dockerSocketHandler = (socket) => {
     socket.on("addDockerHost", async (dockerHost, dockerHostID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify docker hosts");
 
             let dockerHostBean = await DockerHost.save(dockerHost, dockerHostID, socket.userID);
             await sendDockerHostList(socket);
@@ -33,6 +35,7 @@ module.exports.dockerSocketHandler = (socket) => {
     socket.on("deleteDockerHost", async (dockerHostID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify docker hosts");
 
             await DockerHost.delete(dockerHostID);
             await sendDockerHostList(socket);
@@ -53,6 +56,7 @@ module.exports.dockerSocketHandler = (socket) => {
     socket.on("testDockerHost", async (dockerHost, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "test docker hosts");
 
             let amount = await DockerHost.testDockerHost(dockerHost);
             let msg;

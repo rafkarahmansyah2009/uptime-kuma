@@ -4,6 +4,7 @@ const dayjs = require("dayjs");
 const apicache = require("../utils/response-cache");
 const { Settings } = require("../settings");
 const { auth, createHeaders, checkLogin } = require("../better-auth");
+const { assertNotViewer } = require("./it-ops-socket-handler");
 
 /**
  * Handlers for API keys
@@ -15,6 +16,7 @@ module.exports.apiKeySocketHandler = (socket) => {
     socket.on("addAPIKey", async (key, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify API keys");
 
             let expiresIn;
 
@@ -60,6 +62,7 @@ module.exports.apiKeySocketHandler = (socket) => {
     socket.on("getAPIKeyList", async (callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "view API keys");
 
             const result = await auth().api.listApiKeys({
                 query: {},
@@ -92,6 +95,7 @@ module.exports.apiKeySocketHandler = (socket) => {
     socket.on("deleteAPIKey", async (keyID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify API keys");
 
             if (typeof keyID === "string" && keyID.startsWith("legacy-")) {
                 log.debug("apikeys", `Deleted Legacy API Key: ${keyID} User ID: ${socket.userID}`);

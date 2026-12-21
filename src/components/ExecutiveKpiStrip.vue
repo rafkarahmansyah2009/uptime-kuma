@@ -37,28 +37,39 @@ export default {
 
         averageLatency() {
             const values = Object.values(this.$root.avgPingList || {})
+                .filter((value) => value !== null && value !== undefined && value !== "")
                 .map((value) => Number(value))
                 .filter((value) => Number.isFinite(value) && value >= 0);
 
             if (values.length === 0) {
-                return 0;
+                return null;
             }
 
             return values.reduce((sum, value) => sum + value, 0) / values.length;
         },
 
         formattedAverageLatency() {
+            if (this.averageLatency === null) {
+                return "-";
+            }
             return `${Math.round(this.averageLatency)} ms`;
         },
 
         overallUptime() {
+            const monitors = this.$root.monitorList || {};
             const uptimeValues = Object.entries(this.$root.uptimeList || {})
                 .filter(([key]) => key.endsWith("_24"))
-                .map(([, value]) => Number(value))
+                .filter(([key]) => {
+                    const monitor = monitors[key.slice(0, -3)];
+                    return monitor && monitor.type !== "group" && monitor.active !== false;
+                })
+                .map(([, value]) => value)
+                .filter((value) => value !== null && value !== undefined && value !== "")
+                .map((value) => Number(value))
                 .filter((value) => Number.isFinite(value));
 
             if (uptimeValues.length === 0) {
-                return 0;
+                return null;
             }
 
             const averageRatio = uptimeValues.reduce((sum, value) => sum + value, 0) / uptimeValues.length;
@@ -67,6 +78,9 @@ export default {
 
         formattedOverallUptime() {
             const uptime = this.overallUptime;
+            if (uptime === null) {
+                return "-";
+            }
             return `${Number.isInteger(uptime) ? uptime : uptime.toFixed(1)}%`;
         },
     },

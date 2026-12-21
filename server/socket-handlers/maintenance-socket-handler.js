@@ -1,4 +1,5 @@
 const { checkLogin } = require("../util");
+const { assertNotViewer } = require("./it-ops-socket-handler");
 const { log } = require("../../src/util");
 const { R } = require("redbean-node");
 const apicache = require("../utils/response-cache");
@@ -16,6 +17,7 @@ module.exports.maintenanceSocketHandler = (socket) => {
     socket.on("addMaintenance", async (maintenance, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify maintenance");
 
             log.debug("maintenance", maintenance);
 
@@ -46,6 +48,7 @@ module.exports.maintenanceSocketHandler = (socket) => {
     socket.on("editMaintenance", async (maintenance, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify maintenance");
 
             let bean = server.getMaintenance(maintenance.id);
 
@@ -73,6 +76,7 @@ module.exports.maintenanceSocketHandler = (socket) => {
     socket.on("addMonitorMaintenance", async (maintenanceID, monitors, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify maintenance");
 
             await R.exec("DELETE FROM monitor_maintenance WHERE maintenance_id = ?", [maintenanceID]);
 
@@ -105,6 +109,7 @@ module.exports.maintenanceSocketHandler = (socket) => {
     socket.on("addMaintenanceStatusPage", async (maintenanceID, statusPages, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify maintenance");
 
             await R.exec("DELETE FROM maintenance_status_page WHERE maintenance_id = ?", [maintenanceID]);
 
@@ -220,6 +225,7 @@ module.exports.maintenanceSocketHandler = (socket) => {
     socket.on("deleteMaintenance", async (maintenanceID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify maintenance");
 
             log.debug("maintenance", `Delete Maintenance: ${maintenanceID} User ID: ${socket.userID}`);
 
@@ -250,6 +256,7 @@ module.exports.maintenanceSocketHandler = (socket) => {
     socket.on("pauseMaintenance", async (maintenanceID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify maintenance");
 
             log.debug("maintenance", `Pause Maintenance: ${maintenanceID} User ID: ${socket.userID}`);
 
@@ -283,6 +290,7 @@ module.exports.maintenanceSocketHandler = (socket) => {
     socket.on("resumeMaintenance", async (maintenanceID, callback) => {
         try {
             checkLogin(socket);
+            await assertNotViewer(socket, "modify maintenance");
 
             log.debug("maintenance", `Resume Maintenance: ${maintenanceID} User ID: ${socket.userID}`);
 

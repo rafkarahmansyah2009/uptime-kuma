@@ -6,8 +6,8 @@
                 <div class="text-secondary">Periode {{ periodLabel }}</div>
             </div>
             <div class="report-actions">
-                <button type="button" class="btn btn-outline-normal" @click="exportCsv">Export CSV</button>
-                <button type="button" class="btn btn-primary" @click="printReport">Cetak / Export PDF</button>
+                <button type="button" class="btn btn-outline-normal" :disabled="loading" @click="exportCsv">Export CSV</button>
+                <button type="button" class="btn btn-primary" :disabled="loading" @click="printReport">Cetak / Export PDF</button>
             </div>
         </div>
 
@@ -15,7 +15,7 @@
             <div class="row g-3">
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label" for="sla-month">Bulan</label>
-                    <select id="sla-month" v-model.number="month" class="form-select" @change="loadReport">
+                    <select id="sla-month" v-model.number="month" class="form-select" :disabled="loading" @change="loadReport">
                         <option v-for="item in monthOptions" :key="item.value" :value="item.value">
                             {{ item.label }}
                         </option>
@@ -23,11 +23,11 @@
                 </div>
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label" for="sla-year">Tahun</label>
-                    <input id="sla-year" v-model.number="year" type="number" min="2000" max="2100" class="form-control" @change="loadReport" />
+                    <input id="sla-year" v-model.number="year" type="number" min="2000" max="2100" class="form-control" :disabled="loading" @change="loadReport" />
                 </div>
                 <div class="col-sm-12 col-lg-6">
                     <label class="form-label" for="sla-monitor">Monitor</label>
-                    <select id="sla-monitor" v-model="selectedMonitor" class="form-select" @change="loadReport">
+                    <select id="sla-monitor" v-model="selectedMonitor" class="form-select" :disabled="loading" @change="loadReport">
                         <option value="">Semua Monitor</option>
                         <option v-for="monitor in monitors" :key="monitor.id" :value="String(monitor.id)">
                             {{ monitor.name }}
@@ -62,7 +62,11 @@
         </div>
 
         <div class="shadow-box report-table-wrapper">
-            <table v-if="reports.length > 0" class="table table-borderless report-table">
+            <div v-if="loading" class="text-center text-secondary py-5">
+                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                Memuat laporan...
+            </div>
+            <table v-else-if="reports.length > 0" class="table table-borderless report-table">
                 <thead>
                     <tr>
                         <th>Nama Monitor</th>
@@ -113,6 +117,7 @@ export default {
                 totalDowntimeSeconds: 0,
                 averageMttrSeconds: null,
             },
+            reportRequestId: 0,
             loading: false,
             monthOptions: [
                 { value: 1, label: "Januari" },
@@ -156,11 +161,15 @@ export default {
             }
 
             this.loading = true;
+            const requestID = ++this.reportRequestId;
             socket.emit("getSlaReport", {
                 year: this.year,
                 month: this.month,
                 monitorID: this.selectedMonitor || null,
             }, (res) => {
+                if (requestID !== this.reportRequestId) {
+                    return;
+                }
                 this.loading = false;
                 if (res.ok) {
                     this.reports = res.reports || [];
@@ -193,6 +202,12 @@ export default {
             }
 
             const rounded = Math.round(seconds);
+            if (rounded <= 0) {
+                return "<1s";
+            }
+            if (rounded < 60) {
+                return `${rounded}s`;
+            }
             const hours = Math.floor(rounded / 3600);
             const minutes = Math.floor((rounded % 3600) / 60);
             if (hours > 0) {
@@ -221,8 +236,10 @@ export default {
             const link = document.createElement("a");
             link.href = url;
             link.download = `sla-mttr-${this.year}-${String(this.month).padStart(2, "0")}.csv`;
+            document.body.appendChild(link);
             link.click();
-            URL.revokeObjectURL(url);
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         },
 
         printReport() {

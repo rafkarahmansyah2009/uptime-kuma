@@ -1,5 +1,6 @@
 const { R } = require("redbean-node");
 const { checkLogin } = require("../util");
+const { buildSlaQueryPlan, getWibMonthRange } = require("./sla-report-utils");
 
 /**
  * Parse a database datetime as UTC because Uptime Kuma stores migration timestamps without timezone.
@@ -38,12 +39,13 @@ module.exports.slaReportSocketHandler = (socket) => {
                 throw new Error("Invalid report period");
             }
 
-            const start = new Date(Date.UTC(year, month - 1, 1));
-            const end = new Date(Date.UTC(year, month, 1));
-            const startUnix = Math.floor(start.getTime() / 1000);
-            const endUnix = Math.floor(end.getTime() / 1000);
+            // Month boundaries follow Asia/Jakarta (WIB, UTC+7) to match the UI label.
+            const { startUnix, endUnix } = getWibMonthRange(year, month);
+            const start = new Date(startUnix * 1000);
+            const end = new Date(endUnix * 1000);
             const startDb = start.toISOString().slice(0, 19).replace("T", " ");
             const endDb = end.toISOString().slice(0, 19).replace("T", " ");
+            const plan = buildSlaQueryPlan(startUnix, endUnix, Math.floor(Date.now() / 1000));
 
             const monitorParams = [];
             let monitorFilter = "";
@@ -52,18 +54,57 @@ module.exports.slaReportSocketHandler = (socket) => {
                 monitorParams.push(monitorID);
             }
 
-            const statRows = await R.getAll(
-                `
-                SELECT monitor_id,
-                       COALESCE(SUM(up), 0) AS up_count,
-                       COALESCE(SUM(down), 0) AS down_count
-                FROM stat_minutely
-                WHERE timestamp >= ? AND timestamp < ?
-                ${monitorFilter}
-                GROUP BY monitor_id
-                `,
-                [startUnix, endUnix, ...monitorParams]
-            );
+            const statTotals = new Map();
+            /**
+             * Add aggregated stat rows scaled to seconds.
+             * @param {Array<object>} rows Rows with monitor_id, up_count, down_count
+             * @param {number} bucketSeconds Duration of one bucket
+             * @returns {void}
+             */
+            const addScaledRows = (rows, bucketSeconds) => {
+                for (const row of rows) {
+                    const id = Number(row.monitor_id);
+                    const current = statTotals.get(id) || { upSeconds: 0, downSeconds: 0 };
+                    const up = Number(row.up_count) || 0;
+                    const down = Number(row.down_count) || 0;
+                    current.upSeconds += up * bucketSeconds;
+                    current.downSeconds += down * bucketSeconds;
+                    statTotals.set(id, current);
+                }
+            };
+
+            if (plan.dailyTimestamps.length > 0) {
+                const placeholders = plan.dailyTimestamps.map(() => "?").join(", ");
+                const dailyRows = await R.getAll(
+                    `
+                    SELECT monitor_id,
+                           COALESCE(SUM(up), 0) AS up_count,
+                           COALESCE(SUM(down), 0) AS down_count
+                    FROM stat_daily
+                    WHERE timestamp IN (${placeholders})
+                    ${monitorFilter}
+                    GROUP BY monitor_id
+                    `,
+                    [...plan.dailyTimestamps, ...monitorParams]
+                );
+                addScaledRows(dailyRows, 86400);
+            }
+
+            for (const [rangeStart, rangeEnd] of plan.hourlyRanges) {
+                const hourlyRows = await R.getAll(
+                    `
+                    SELECT monitor_id,
+                           COALESCE(SUM(up), 0) AS up_count,
+                           COALESCE(SUM(down), 0) AS down_count
+                    FROM stat_hourly
+                    WHERE timestamp >= ? AND timestamp < ?
+                    ${monitorFilter}
+                    GROUP BY monitor_id
+                    `,
+                    [rangeStart, rangeEnd, ...monitorParams]
+                );
+                addScaledRows(hourlyRows, 3600);
+            }
 
             const selectedMonitors = await R.getAll(
                 `
@@ -89,7 +130,6 @@ module.exports.slaReportSocketHandler = (socket) => {
                     : [endDb, startDb]
             );
 
-            const statsByMonitor = new Map(statRows.map((row) => [Number(row.monitor_id), row]));
             const incidentsByMonitor = new Map();
             const repairsByMonitor = new Map();
 
@@ -108,12 +148,13 @@ module.exports.slaReportSocketHandler = (socket) => {
 
             const reports = selectedMonitors.map((monitor) => {
                 const id = Number(monitor.id);
-                const stats = statsByMonitor.get(id);
-                const up = Number(stats?.up_count || 0);
-                const down = Number(stats?.down_count || 0);
-                const total = up + down;
-                const sla = total > 0 ? (up / total) * 100 : null;
-                const downtimeSeconds = down * 60;
+                const stats = statTotals.get(id) || { upSeconds: 0, downSeconds: 0 };
+                const totalUpSeconds = stats.upSeconds;
+                const downtimeSeconds = stats.downSeconds;
+                // SLA is weighted by observed seconds so daily, hourly, and minutely buckets are comparable.
+                const sla = totalUpSeconds + downtimeSeconds > 0
+                    ? (totalUpSeconds / (totalUpSeconds + downtimeSeconds)) * 100
+                    : null;
                 const repairs = repairsByMonitor.get(id) || [];
                 const mttrSeconds = repairs.length > 0
                     ? repairs.reduce((sum, value) => sum + value, 0) / repairs.length

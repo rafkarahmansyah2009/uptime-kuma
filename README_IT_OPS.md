@@ -19,6 +19,15 @@ Branch ini menambahkan lapisan frontend dan dukungan backend tanpa mengganti sis
 | 4 | Laporan SLA & MTTR | Route `/sla-report`, filter bulan/tahun/monitor, ringkasan, rekap tabel, CSV, dan print/PDF. |
 | 5 | Audit, Eskalasi & RBAC | Route `/audit-log`, audit log SQLite, aturan eskalasi, dan role `admin`/`operator`/`viewer`. |
 
+### RBAC `viewer`
+
+- `admin` dan `operator` boleh membaca serta mengubah monitor, setelan, notifikasi, maintenance, status page/insiden, proxy, docker host, remote browser, API key, Cloudflare tunnel, timezone server, dan aksi maintenance database.
+- `viewer` hanya boleh membaca dashboard, detail monitor, laporan SLA, dan Audit Log. Menu navigasi tulis (Status Pages, Maintenance, Settings) serta tombol aksi tulis (Pause/Resume, Clear All Events, Edit/Clone/Delete) disembunyikan di frontend.
+- Backend tetap menjadi sumber kebenaran: semua handler tulis non-monitor memanggil helper terpusat `assertNotViewer(socket, action)` dari `server/socket-handlers/it-ops-socket-handler.js`, yang menolak `viewer` dengan pesan `Viewer role cannot <action>`. Guard monitor/tag yang sudah ada memakai pola pesan yang sama.
+- `getItOpsState` hanya mengembalikan `username`, `role`, dan daftar `{ username, role }`; tidak ada password hash, token, atau field Better Auth sensitif. `getItOpsAuditLogs` hanya mengembalikan tabel `it_ops_audit_log` dan boleh dibaca oleh `viewer`.
+- Perubahan role hanya oleh `admin`; admin terakhir tidak dapat diturunkan, dan admin tidak dapat menurunkan role-nya sendiri agar tidak terkunci.
+- Perubahan role yang tidak mengubah apa pun (no-op) tidak menulis ke database dan tidak menambah entri audit; API mengembalikan `{ ok: true, unchanged: true }`.
+
 ## QA & smoke test terbaru
 
 Catatan berikut telah diterapkan pada commit `ca82f562` (`fix(it-ops): resolve audit log refresh, select caret, badge contrast, and mobile table`) di branch `feat/it-ops-upgrade`:
@@ -102,13 +111,21 @@ Perubahan QA terbaru mencakup file berikut:
 
 `SLA = UP / (UP + DOWN) × 100`
 
-Bucket `stat_minutely` dipakai untuk periode bulanan, sehingga laporan tidak perlu memuat seluruh riwayat heartbeat ke browser.
+Batas bulan laporan menggunakan `Asia/Jakarta` (WIB, UTC+7 tetap) dengan rentang `[start, end)`, sehingga data 00:00–06:59 WIB tanggal 1 tidak masuk ke bulan sebelumnya. Sumber agregat dipilih per hari oleh `buildSlaQueryPlan` di `server/socket-handlers/sla-report-utils.js`:
+
+- `stat_daily` untuk hari UTC penuh yang sudah lewat (retensi 365 hari).
+- `stat_hourly` untuk hari berjalan dan hari parsial di batas bulan (00:00 WIB = 17:00 UTC, selaras bucket jam; retensi 30 hari).
+- `stat_daily` sebagai fallback untuk hari batas bulan yang bucket `stat_hourly`-nya sudah terhapus (bulan lebih lama dari retensi 30 hari).
+
+Laporan tidak memuat seluruh riwayat heartbeat ke browser. Hari pertama dan terakhir bulan yang beririsan dengan batas bulan UTC memakai bucket jam agar tidak menghitung data di luar bulan WIB.
 
 ### Downtime
 
-Setiap bucket DOWN minutely diperkirakan sebagai 60 detik downtime:
+Setiap bucket `stat_daily`/`stat_hourly`/`stat_minutely` yang berstatus DOWN dikonversi ke detik sesuai ukuran bucket:
 
-`Downtime = jumlah bucket DOWN × 60 detik`
+`Downtime = jumlah bucket DOWN × detik per bucket`
+
+Bucket `stat_daily` = 86400 detik, `stat_hourly` = 3600 detik, dan `stat_minutely` = 60 detik. SLA dihitung dari total detik UP dibagi total detik UP + DOWN sehingga bucket harian, jam, dan menit pada bulan yang sama dapat dibandingkan secara adil.
 
 Untuk data agregat yang tidak lengkap, nilai ringkasan ditampilkan `-` atau `0` sesuai konteks dan tidak dihitung sebagai `NaN`.
 
@@ -117,6 +134,17 @@ Untuk data agregat yang tidak lengkap, nilai ringkasan ditampilkan `-` atau `0` 
 `MTTR = rata-rata(resolved_at - created_at)` untuk incident resolved dalam periode laporan.
 
 Secara sederhana: SLA adalah persentase lampu hijau, downtime adalah akumulasi lampu merah, dan MTTR adalah rata-rata waktu pulih dari insiden.
+
+### Alarm audio
+
+- Mode preset memutar pola suara via Web Audio API; mode custom memutar file audio dari IndexedDB memakai `HTMLAudioElement`.
+- Autoplay browser: `playCustomAudio` memanggil `prepareAudioContext()` terlebih dahulu. Jika `AudioContext` masih `suspended` atau `play()` gagal dengan `NotAllowedError`, banner menampilkan indikator "Alarm audio ditahan browser" dan tidak menampilkan pesan file rusak.
+- Error selain `NotAllowedError` (mis. file korup) memunculkan pesan fallback dan memutar preset Soft Beep.
+- Custom audio di-restore dari IndexedDB setelah mount dengan guard `disposed` agar `objectURL` tidak dibuat setelah komponen di-unmount.
+
+### Known limitation
+
+- `getMonitorOpsIncident` masih membuat baris `monitor_ops_incident` saat pertama kali dipanggil untuk monitor yang sedang DOWN (write-on-read) supaya badge `Escalated` dan tombol acknowledge langsung tersedia. Perilaku ini sengaja tidak diubah agar tidak menyentuh alur heartbeat inti; duplikat dicegah oleh `getActiveIncident(monitorID)` yang hanya mengambil insiden terbuka. Jika kelak dipindahkan, pembuatan insiden sebaiknya dilakukan di handler perubahan status monitor (heartbeat) agar operasi baca murni.
 
 ### Database
 

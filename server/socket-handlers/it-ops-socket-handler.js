@@ -3,24 +3,78 @@ const { R } = require("redbean-node");
 const { checkLogin } = require("../util");
 
 /**
+ * Resolve operational role for a username and base auth role.
+ * Always reads the latest role from the database so role changes take effect
+ * without requiring the user to log in again.
+ * @param {string} username Username
+ * @param {string} baseRole Better Auth base role
+ * @returns {Promise<string>} Role
+ */
+async function resolveOpsRole(username, baseRole) {
+    if (username) {
+        try {
+            const custom = await R.findOne("it_ops_user_role", " username = ? ", [username]);
+            if (custom && ["admin", "operator", "viewer"].includes(custom.role)) {
+                return custom.role;
+            }
+        } catch (error) {
+            // Fall back to the base auth role if the RBAC table is not ready yet.
+        }
+    }
+    if (baseRole === "admin" || username === "admin") {
+        return "admin";
+    }
+    return "viewer";
+}
+
+/**
  * Resolve operational role for a socket.
  * @param {object} socket Socket
  * @returns {Promise<string>} Role
  */
 async function getOpsRole(socket) {
-    if (socket.opsRole) {
-        return socket.opsRole;
+    return resolveOpsRole(socket.username, socket.role);
+}
+
+/**
+ * Reject write operations from the read-only viewer role.
+ * @param {object} socket Socket
+ * @param {string} action Action description, e.g. "modify settings"
+ * @returns {Promise<void>}
+ */
+async function assertNotViewer(socket, action = "perform this action") {
+    if ((await getOpsRole(socket)) === "viewer") {
+        throw new Error(`Viewer role cannot ${action}`);
     }
-    if (socket.role === "admin" || socket.username === "admin") {
-        return "admin";
-    }
-    if (socket.username) {
-        const custom = await R.findOne("it_ops_user_role", " username = ? ", [socket.username]);
-        if (custom && ["admin", "operator", "viewer"].includes(custom.role)) {
-            return custom.role;
+}
+
+/**
+ * Count active (non-banned) users whose effective operational role is admin.
+ * @returns {Promise<number>} Number of active admins
+ */
+async function countActiveAdmins() {
+    const users = await R.getAll(`
+        SELECT username, role, banned FROM better_auth_user
+        WHERE username IS NOT NULL
+    `);
+    const customRoles = await R.getAll("SELECT username, role FROM it_ops_user_role");
+    const customByName = new Map(
+        customRoles
+            .filter((row) => ["admin", "operator", "viewer"].includes(row.role))
+            .map((row) => [row.username, row.role])
+    );
+
+    let count = 0;
+    for (const user of users) {
+        if (user.banned) {
+            continue;
+        }
+        const effectiveRole = customByName.get(user.username) || (user.role === "admin" ? "admin" : "viewer");
+        if (effectiveRole === "admin") {
+            count++;
         }
     }
-    return "viewer";
+    return count;
 }
 
 /**
@@ -42,6 +96,7 @@ async function audit(username, action, target, details = "") {
 }
 
 module.exports.getItOpsRole = getOpsRole;
+module.exports.assertNotViewer = assertNotViewer;
 
 module.exports.itOpsSocketHandler = (socket) => {
     socket.on("getItOpsState", async (callback) => {
@@ -54,10 +109,15 @@ module.exports.itOpsSocketHandler = (socket) => {
                 ORDER BY username ASC
             `);
             const customRoles = await R.getAll("SELECT username, role FROM it_ops_user_role");
-            const customByName = new Map(customRoles.map((row) => [row.username, row.role]));
+            const customByName = new Map(
+                customRoles
+                    .filter((row) => ["admin", "operator", "viewer"].includes(row.role))
+                    .map((row) => [row.username, row.role])
+            );
             callback({
                 ok: true,
                 role,
+                username: socket.username || null,
                 users: users.map((user) => ({
                     username: user.username,
                     role: customByName.get(user.username) || (user.role === "admin" ? "admin" : "viewer"),
@@ -71,22 +131,79 @@ module.exports.itOpsSocketHandler = (socket) => {
     socket.on("setItOpsUserRole", async (username, role, callback) => {
         try {
             checkLogin(socket);
-            if (await getOpsRole(socket) !== "admin") {
-                throw new Error("Admin role required");
+            const actorRole = await getOpsRole(socket);
+            if (actorRole !== "admin") {
+                throw new Error(`Admin role required to change roles (current role: ${actorRole})`);
+            }
+            if (typeof username !== "string" || !username.trim()) {
+                throw new Error("Invalid username");
             }
             if (!["admin", "operator", "viewer"].includes(role)) {
                 throw new Error("Invalid role");
             }
 
-            const updatedAt = R.isoDateTime(dayjs.utc());
-            const existing = await R.findOne("it_ops_user_role", " username = ? ", [username]);
-            if (existing) {
-                await R.exec("UPDATE it_ops_user_role SET role = ?, updated_at = ? WHERE username = ?", [role, updatedAt, username]);
-            } else {
-                await R.exec("INSERT INTO it_ops_user_role (username, role, updated_at) VALUES (?, ?, ?)", [username, role, updatedAt]);
+            const targetUsername = username.trim();
+            const targetUser = await R.findOne("better_auth_user", " username = ? ", [targetUsername]);
+            if (!targetUser) {
+                throw new Error("User not found");
             }
-            await audit(socket.username || socket.userID, "change_role", username, `Role changed to ${role}`);
-            callback({ ok: true });
+
+            const existing = await R.findOne("it_ops_user_role", " username = ? ", [targetUsername]);
+            const oldRole =
+                existing && ["admin", "operator", "viewer"].includes(existing.role)
+                    ? existing.role
+                    : targetUser.role === "admin"
+                      ? "admin"
+                      : "viewer";
+
+            // Ignore no-op writes: do not touch the database or audit log.
+            if (oldRole === role) {
+                callback({ ok: true, unchanged: true, username: targetUsername, role });
+                return;
+            }
+
+            const actorUsername = socket.username || null;
+            if (
+                actorUsername &&
+                targetUsername.toLowerCase() === String(actorUsername).toLowerCase() &&
+                role !== "admin"
+            ) {
+                throw new Error("Admin cannot demote their own role to prevent lockout");
+            }
+
+            if (oldRole === "admin" && role !== "admin") {
+                const adminCount = await countActiveAdmins();
+                if (adminCount <= 1) {
+                    throw new Error("Cannot demote the last active admin");
+                }
+            }
+
+            const updatedAt = R.isoDateTime(dayjs.utc());
+            if (existing) {
+                await R.exec("UPDATE it_ops_user_role SET role = ?, updated_at = ? WHERE username = ?", [
+                    role,
+                    updatedAt,
+                    targetUsername,
+                ]);
+            } else {
+                await R.exec("INSERT INTO it_ops_user_role (username, role, updated_at) VALUES (?, ?, ?)", [
+                    targetUsername,
+                    role,
+                    updatedAt,
+                ]);
+            }
+            await audit(
+                socket.username || socket.userID,
+                "change_role",
+                targetUsername,
+                `Role changed from ${oldRole} to ${role}`
+            );
+
+            // Push the new role to the target user's connected sockets.
+            if (targetUser.id && socket.nsp) {
+                socket.nsp.to(targetUser.id).emit("opsRole", role);
+            }
+            callback({ ok: true, username: targetUsername, role, previousRole: oldRole });
         } catch (error) {
             callback({ ok: false, msg: error.message });
         }
@@ -124,6 +241,14 @@ module.exports.itOpsSocketHandler = (socket) => {
             }
 
             const existing = await R.findOne("it_ops_escalation_rule", " monitor_id = ? ", [monitorID]);
+            if (existing && Number(existing.threshold_minutes) === threshold) {
+                callback({
+                    ok: true,
+                    unchanged: true,
+                    rule: { monitorID, thresholdMinutes: threshold },
+                });
+                return;
+            }
             if (existing) {
                 await R.exec("UPDATE it_ops_escalation_rule SET threshold_minutes = ?, escalated_at = NULL WHERE monitor_id = ?", [threshold, monitorID]);
             } else {

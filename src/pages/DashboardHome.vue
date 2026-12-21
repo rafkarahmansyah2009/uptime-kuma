@@ -65,6 +65,7 @@
                 <template v-if="viewMode === 'table'">
                 <div class="mb-3 text-end">
                     <button
+                        v-if="$root.opsRole !== 'viewer'"
                         class="btn btn-sm btn-outline-danger"
                         :disabled="clearingAllEvents"
                         @click="clearAllEventsDialog"
