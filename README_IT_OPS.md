@@ -30,7 +30,7 @@ Branch ini menambahkan lapisan frontend dan dukungan backend tanpa mengganti sis
 
 ## QA & smoke test terbaru
 
-Catatan berikut telah diterapkan pada commit `ca82f562` (`fix(it-ops): resolve audit log refresh, select caret, badge contrast, and mobile table`) di branch `feat/it-ops-upgrade`:
+Catatan berikut mencakup perbaikan QA pada commit `ca82f562` dan pembaruan terbaru pada commit `2115815b` (`fix(it-ops): fix monthly SLA aggregation, viewer RBAC guards, and UI/audio polish`) di branch `feat/it-ops-upgrade`:
 
 - Audit Log dibuat refresh otomatis setelah perubahan role atau aturan eskalasi, sehingga daftar aktivitas tidak perlu reload manual.
 - Penyimpanan aturan eskalasi memakai pola upsert aman untuk insert maupun update, sehingga aturan yang sudah ada tidak gagal saat disimpan ulang.
@@ -40,7 +40,7 @@ Catatan berikut telah diterapkan pada commit `ca82f562` (`fix(it-ops): resolve a
 
 ## File utama per tahap
 
-Daftar berikut dihitung dari `git diff --name-only master...HEAD` pada branch `feat/it-ops-upgrade`, dengan perubahan QA terbaru pada commit `ca82f562`.
+Daftar berikut dihitung dari `git diff --name-only master...HEAD` pada branch `feat/it-ops-upgrade`, termasuk pembaruan pada commit `2115815b`.
 
 ### Tahap 1 — Dashboard IT Ops
 
@@ -82,6 +82,7 @@ Daftar berikut dihitung dari `git diff --name-only master...HEAD` pada branch `f
 | `src/icon.js` | Registrasi icon navigasi. |
 | `server/server.js` | Registrasi handler laporan. |
 | `server/socket-handlers/sla-report-socket-handler.js` | Query aggregate dan rekap laporan. |
+| `server/socket-handlers/sla-report-utils.js` | Helper pemilihan bucket agregat SLA bulanan (`buildSlaQueryPlan`, WIB). |
 
 ### Tahap 5 — Audit, Eskalasi & RBAC
 
@@ -199,17 +200,27 @@ Contoh: gunakan `/dashboard/5`, `/edit/5`, atau ID monitor lokal yang tersedia. 
 
 ## Screenshots
 
-Folder default: `docs/screenshots/`
+Folder: `docs/screenshots/`
 
-Placeholder:
+### 1. Executive Dashboard (Wallboard, KPI Strip, Quick Filters & Critical Alert Banner)
 
-- `docs/screenshots/dashboard-kpi-wallboard.png`
-- `docs/screenshots/server-assets-runbook.png`
-- `docs/screenshots/incident-operations.png`
-- `docs/screenshots/sla-report.png`
-- `docs/screenshots/audit-log.png`
+![Dashboard KPI & Wallboard](docs/screenshots/dashboard-kpi-wallboard.png)
 
-Folder tersebut dapat dibuat saat gambar UI sudah siap ditambahkan.
+### 2. Server Asset Card & Runbook/SOP
+
+![Server Asset Card & Runbook/SOP](docs/screenshots/server-assets-runbook.png)
+
+### 3. Incident Operations (Acknowledge, RCA & Status)
+
+![Incident Operations](docs/screenshots/incident-operations.png)
+
+### 4. Laporan SLA & MTTR
+
+![Laporan SLA & MTTR](docs/screenshots/sla-report.png)
+
+### 5. Audit Log, Role Operasional & Aturan Eskalasi
+
+![Audit Log & IT Ops](docs/screenshots/audit-log.png)
 
 ## Catatan keamanan
 
