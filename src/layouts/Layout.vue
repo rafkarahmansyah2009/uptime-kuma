@@ -48,7 +48,7 @@
                 <li v-if="$root.loggedIn" class="nav-item me-2">
                     <router-link to="/sla-report" class="nav-link">
                         <font-awesome-icon icon="chart-bar" />
-                        Laporan SLA &amp; MTTR
+                        SLA &amp; MTTR Report
                     </router-link>
                 </li>
                 <li v-if="$root.loggedIn" class="nav-item me-2">

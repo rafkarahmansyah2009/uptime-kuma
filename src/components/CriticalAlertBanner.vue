@@ -9,13 +9,13 @@
         </div>
 
         <div class="alert-actions">
-            <span v-if="audioState === 'suspended'" class="audio-status">Alarm audio ditahan browser</span>
+            <span v-if="audioState === 'suspended'" class="audio-status">Alarm audio blocked by browser</span>
             <span v-if="fallbackNotice" class="audio-status audio-status-warn">{{ fallbackNotice }}</span>
             <button
                 type="button"
                 class="btn btn-light btn-sm alarm-settings-btn"
-                title="Pengaturan alarm"
-                aria-label="Pengaturan alarm"
+                title="Alarm settings"
+                aria-label="Alarm settings"
                 @click="settingsOpen = true"
             >
                 <svg
@@ -36,7 +36,7 @@
                 </svg>
             </button>
             <button type="button" class="btn btn-light btn-sm" @click="$emit('view-down')">
-                Lihat Monitor Down
+                View Down Monitors
             </button>
             <button type="button" class="btn btn-outline-light btn-sm" @click="testAlarm">
                 Test Alarm
@@ -55,46 +55,46 @@
         </div>
 
         <div v-if="settingsOpen" class="alarm-settings-overlay" @click.self="settingsOpen = false">
-            <div class="alarm-settings-modal" role="dialog" aria-modal="true" aria-label="Pengaturan Alarm">
+            <div class="alarm-settings-modal" role="dialog" aria-modal="true" aria-label="Alarm Settings">
                 <div class="alarm-settings-header">
-                    <strong>Pengaturan Alarm</strong>
-                    <button type="button" class="alarm-settings-close" aria-label="Tutup" @click="settingsOpen = false">
+                    <strong>Alarm Settings</strong>
+                    <button type="button" class="alarm-settings-close" aria-label="Close" @click="settingsOpen = false">
                         &times;
                     </button>
                 </div>
 
                 <div class="alarm-settings-body">
                     <div class="alarm-field">
-                        <label class="alarm-label">Mode Sumber Suara</label>
+                        <label class="alarm-label">Audio Source Mode</label>
                         <div class="alarm-mode-options">
                             <label class="alarm-radio">
                                 <input v-model="settings.mode" type="radio" value="preset" @change="onSettingsChanged" />
-                                Preset Bawaan
+                                Built-in Preset
                             </label>
                             <label class="alarm-radio">
                                 <input v-model="settings.mode" type="radio" value="custom" @change="onSettingsChanged" />
-                                Upload Audio Custom
+                                Upload Custom Audio
                             </label>
                         </div>
                     </div>
 
                     <div v-if="settings.mode === 'preset'" class="alarm-field">
-                        <label class="alarm-label" for="alarm-preset">Preset Suara</label>
+                        <label class="alarm-label" for="alarm-preset">Sound Preset</label>
                         <select
                             id="alarm-preset"
                             v-model="settings.preset"
                             class="form-control form-control-sm"
                             @change="onSettingsChanged"
                         >
-                            <option value="soft-beep">Soft Beep (1 beep lembut)</option>
-                            <option value="double-alert">Double Alert (2 beep cepat)</option>
-                            <option value="noc-siren">NOC Siren (nada naik-turun)</option>
-                            <option value="urgent-pulse">Urgent Pulse (3 beep pendek)</option>
+                            <option value="soft-beep">Soft Beep (1 gentle beep)</option>
+                            <option value="double-alert">Double Alert (2 quick beeps)</option>
+                            <option value="noc-siren">NOC Siren (rising-falling tone)</option>
+                            <option value="urgent-pulse">Urgent Pulse (3 short beeps)</option>
                         </select>
                     </div>
 
                     <div v-else class="alarm-field">
-                        <label class="alarm-label" for="alarm-custom-file">File Audio Custom (.mp3 / .wav / .ogg, maks 2 MB)</label>
+                        <label class="alarm-label" for="alarm-custom-file">Custom Audio File (.mp3 / .wav / .ogg, max 2 MB)</label>
                         <input
                             id="alarm-custom-file"
                             type="file"
@@ -106,10 +106,10 @@
                         <div v-else-if="customFileName" class="alarm-file-row">
                             <span class="alarm-file-name" :title="customFileName">{{ customFileName }}</span>
                             <button type="button" class="btn btn-outline-danger btn-sm" @click="removeCustomAudio">
-                                Hapus Audio Custom
+                                Remove Custom Audio
                             </button>
                         </div>
-                        <div v-else class="alarm-hint">Belum ada audio custom. Pilih file untuk mengunggah.</div>
+                        <div v-else class="alarm-hint">No custom audio yet. Select a file to upload.</div>
                     </div>
 
                     <div class="alarm-field">
@@ -129,17 +129,17 @@
                     </div>
 
                     <div class="alarm-field">
-                        <label class="alarm-label" for="alarm-interval">Interval Pengulangan</label>
+                        <label class="alarm-label" for="alarm-interval">Repeat Interval</label>
                         <select
                             id="alarm-interval"
                             v-model.number="settings.intervalMs"
                             class="form-control form-control-sm"
                             @change="onSettingsChanged"
                         >
-                            <option :value="1500">Setiap 1.5 detik</option>
-                            <option :value="3000">Setiap 3 detik</option>
-                            <option :value="5000">Setiap 5 detik</option>
-                            <option :value="10000">Setiap 10 detik</option>
+                            <option :value="1500">Every 1.5 seconds</option>
+                            <option :value="3000">Every 3 seconds</option>
+                            <option :value="5000">Every 5 seconds</option>
+                            <option :value="10000">Every 10 seconds</option>
                         </select>
                     </div>
                 </div>
@@ -151,10 +151,10 @@
                             Reset Default
                         </button>
                         <button type="button" class="btn btn-primary btn-sm" @click="testAlarm">
-                            Coba Suara
+                            Test Sound
                         </button>
                         <button type="button" class="btn btn-secondary btn-sm" @click="settingsOpen = false">
-                            Tutup
+                            Close
                         </button>
                     </div>
                 </div>
@@ -538,7 +538,7 @@ export default {
 
         async playCustomAudio() {
             if (!this.customAudio || !this.customAudioReady) {
-                this.playPresetFallback("Audio custom belum siap, memakai preset Soft Beep.");
+                this.playPresetFallback("Custom audio not ready, using Soft Beep preset.");
                 return;
             }
             await this.prepareAudioContext();
@@ -549,7 +549,7 @@ export default {
             }
             try {
                 this.customAudio.volume = Math.min(1, Math.max(0, this.settings.volume / 100));
-                // Cegah suara bertumpuk: jika masih memutar, tunggu selesai.
+                // Prevent overlapping playback: if still playing, wait for completion.
                 if (!this.customAudio.paused) {
                     return;
                 }
@@ -562,7 +562,7 @@ export default {
                             this.fallbackNotice = "";
                             return;
                         }
-                        this.playPresetFallback("Audio custom gagal diputar, memakai preset Soft Beep.");
+                        this.playPresetFallback("Custom audio failed to play, using Soft Beep preset.");
                     });
                 }
             } catch (error) {
@@ -571,7 +571,7 @@ export default {
                     this.fallbackNotice = "";
                     return;
                 }
-                this.playPresetFallback("Audio custom gagal diputar, memakai preset Soft Beep.");
+                this.playPresetFallback("Custom audio failed to play, using Soft Beep preset.");
             }
         },
 
@@ -631,11 +631,11 @@ export default {
                 return;
             }
             if (!file.type || !file.type.startsWith("audio/")) {
-                this.customFileError = "File harus berupa audio (.mp3 / .wav / .ogg).";
+                this.customFileError = "File must be an audio file (.mp3 / .wav / .ogg).";
                 return;
             }
             if (file.size > MAX_CUSTOM_AUDIO_SIZE) {
-                this.customFileError = "Ukuran file maksimal 2 MB.";
+                this.customFileError = "Maximum file size is 2 MB.";
                 return;
             }
             try {
@@ -650,11 +650,11 @@ export default {
                 await idbSaveCustomFile(record);
                 this.applyCustomAudio(record);
                 this.customFileName = file.name;
-                this.settingsNotice = "Audio custom tersimpan.";
+                this.settingsNotice = "Custom audio saved.";
                 this.settings.mode = "custom";
                 this.onSettingsChanged();
             } catch (error) {
-                this.customFileError = "Gagal menyimpan audio custom (IndexedDB tidak tersedia atau penuh).";
+                this.customFileError = "Failed to save custom audio (IndexedDB unavailable or full).";
             }
         },
 
@@ -670,7 +670,7 @@ export default {
                     this.customAudio = new Audio();
                     this.customAudio.addEventListener("error", () => {
                         if (this.settings.mode === "custom") {
-                            this.playPresetFallback("Audio custom rusak, memakai preset Soft Beep.");
+                            this.playPresetFallback("Custom audio is corrupted, using Soft Beep preset.");
                         }
                     });
                 }
@@ -679,7 +679,7 @@ export default {
                 this.customAudioReady = true;
             } catch (error) {
                 this.customAudioReady = false;
-                this.customFileError = "Gagal memuat audio custom.";
+                this.customFileError = "Failed to load custom audio.";
             }
         },
 
@@ -708,7 +708,7 @@ export default {
             this.customAudioReady = false;
             this.customFileName = "";
             this.customFileError = "";
-            this.settingsNotice = "Audio custom dihapus.";
+            this.settingsNotice = "Custom audio removed.";
             if (this.settings.mode === "custom") {
                 this.settings.mode = "preset";
                 this.persistSettings();

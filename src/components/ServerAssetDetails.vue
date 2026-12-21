@@ -4,23 +4,23 @@
             <h2 class="h4 mb-3">Server Asset Card</h2>
             <dl class="asset-grid mb-0">
                 <div>
-                    <dt>IP Lokal</dt>
+                    <dt>Local IP</dt>
                     <dd>{{ valueOrPlaceholder(config.localIp) }}</dd>
                 </div>
                 <div>
-                    <dt>IP Tailscale / VPN</dt>
+                    <dt>Tailscale / VPN IP</dt>
                     <dd>{{ valueOrPlaceholder(config.tailscaleIp) }}</dd>
                 </div>
                 <div>
-                    <dt>OS / Sistem Operasi</dt>
+                    <dt>Operating System</dt>
                     <dd>{{ valueOrPlaceholder(config.operatingSystem) }}</dd>
                 </div>
                 <div>
-                    <dt>Host / Lokasi VM</dt>
+                    <dt>Host / VM Location</dt>
                     <dd>{{ valueOrPlaceholder(config.hostLocation) }}</dd>
                 </div>
                 <div class="asset-grid-full">
-                    <dt>PIC Aplikasi</dt>
+                    <dt>Application PIC</dt>
                     <dd>{{ valueOrPlaceholder(config.applicationPic) }}</dd>
                 </div>
             </dl>
@@ -41,7 +41,7 @@
             </div>
             <div v-if="runbook" class="runbook-content">{{ runbook }}</div>
             <div v-else class="runbook-placeholder text-secondary">
-                Runbook / SOP belum diisi. Tambahkan langkah penanganan melalui halaman edit monitor.
+                No runbook / SOP provided. Add troubleshooting steps in the monitor edit page.
             </div>
         </div>
     </div>
@@ -68,7 +68,7 @@ export default {
     },
     methods: {
         valueOrPlaceholder(value) {
-            return typeof value === "string" && value.trim() ? value : "Belum diisi";
+            return typeof value === "string" && value.trim() ? value : "Not set";
         },
     },
 };

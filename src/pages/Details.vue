@@ -153,6 +153,7 @@
             <IncidentAcknowledgement
                 :key="monitor.id"
                 :monitor-id="monitor.id"
+                :monitor-name="monitor.name || ''"
                 :is-down="lastHeartBeat.status === 0"
                 :default-pic="$root.username || ''"
             />

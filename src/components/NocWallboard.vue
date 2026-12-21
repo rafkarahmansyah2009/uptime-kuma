@@ -14,7 +14,7 @@
             </div>
 
             <div v-if="getGroupName(monitor)" class="group-name">
-                <span class="text-secondary">Grup:</span> {{ getGroupName(monitor) }}
+                <span class="text-secondary">Group:</span> {{ getGroupName(monitor) }}
             </div>
 
             <div class="wallboard-metrics">
@@ -23,14 +23,14 @@
                     <strong>{{ formatLatency(monitor.id) }}</strong>
                 </div>
                 <div>
-                    <span class="metric-label">Uptime 24 jam</span>
+                    <span class="metric-label">Uptime (24h)</span>
                     <strong>{{ formatUptime(monitor.id) }}</strong>
                 </div>
             </div>
         </router-link>
     </div>
     <div v-else class="wallboard-empty text-center text-secondary py-5">
-        Tidak ada monitor yang cocok
+        No matching monitors
     </div>
 </template>
 

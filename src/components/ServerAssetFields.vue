@@ -1,11 +1,11 @@
 <template>
     <div class="server-asset-fields my-4">
-        <h2 class="mb-2">Server Asset Metadata (CMDB Mini)</h2>
-        <p class="text-secondary">Metadata opsional untuk membantu operasi dan pencatatan aset.</p>
+        <h2 class="mb-2">Server Asset Metadata (Mini CMDB)</h2>
+        <p class="text-secondary">Optional metadata to assist operations and asset tracking.</p>
 
         <div class="row g-3">
             <div class="col-md-6">
-                <label class="form-label" for="asset-local-ip">IP Lokal</label>
+                <label class="form-label" for="asset-local-ip">Local IP</label>
                 <input
                     id="asset-local-ip"
                     :value="modelValue.localIp || ''"
@@ -15,7 +15,7 @@
                 />
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="asset-vpn-ip">IP Tailscale / VPN</label>
+                <label class="form-label" for="asset-vpn-ip">Tailscale / VPN IP</label>
                 <input
                     id="asset-vpn-ip"
                     :value="modelValue.tailscaleIp || ''"
@@ -25,7 +25,7 @@
                 />
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="asset-os">OS / Sistem Operasi</label>
+                <label class="form-label" for="asset-os">Operating System</label>
                 <input
                     id="asset-os"
                     :value="modelValue.operatingSystem || ''"
@@ -35,7 +35,7 @@
                 />
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="asset-location">Host / Lokasi VM</label>
+                <label class="form-label" for="asset-location">Host / VM Location</label>
                 <input
                     id="asset-location"
                     :value="modelValue.hostLocation || ''"
@@ -45,7 +45,7 @@
                 />
             </div>
             <div class="col-12">
-                <label class="form-label" for="asset-pic">PIC Aplikasi</label>
+                <label class="form-label" for="asset-pic">Application PIC</label>
                 <input
                     id="asset-pic"
                     :value="modelValue.applicationPic || ''"
@@ -55,13 +55,13 @@
                 />
             </div>
             <div class="col-12">
-                <label class="form-label" for="asset-runbook">Runbook / SOP Penanganan</label>
+                <label class="form-label" for="asset-runbook">Runbook / Troubleshooting SOP</label>
                 <textarea
                     id="asset-runbook"
                     :value="modelValue.runbook || ''"
                     class="form-control"
                     rows="7"
-                    placeholder="Contoh: 1) SSH ke server&#10;2) Periksa service&#10;3) Restart container"
+                    placeholder="Example: 1) SSH to server&#10;2) Check service status&#10;3) Restart container"
                     @input="updateField('runbook', $event)"
                 />
             </div>

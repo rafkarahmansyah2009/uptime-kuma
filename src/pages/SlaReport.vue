@@ -2,19 +2,19 @@
     <div class="sla-report">
         <div class="report-header no-print">
             <div>
-                <h1 class="mb-1">Laporan SLA &amp; MTTR</h1>
-                <div class="text-secondary">Periode {{ periodLabel }}</div>
+                <h1 class="mb-1">SLA &amp; MTTR Report</h1>
+                <div class="text-secondary">Period: {{ periodLabel }}</div>
             </div>
             <div class="report-actions">
                 <button type="button" class="btn btn-outline-normal" :disabled="loading" @click="exportCsv">Export CSV</button>
-                <button type="button" class="btn btn-primary" :disabled="loading" @click="printReport">Cetak / Export PDF</button>
+                <button type="button" class="btn btn-primary" :disabled="loading" @click="printReport">Print / Export PDF</button>
             </div>
         </div>
 
         <div class="filters shadow-box no-print">
             <div class="row g-3">
                 <div class="col-sm-6 col-lg-3">
-                    <label class="form-label" for="sla-month">Bulan</label>
+                    <label class="form-label" for="sla-month">Month</label>
                     <select id="sla-month" v-model.number="month" class="form-select" :disabled="loading" @change="loadReport">
                         <option v-for="item in monthOptions" :key="item.value" :value="item.value">
                             {{ item.label }}
@@ -22,13 +22,13 @@
                     </select>
                 </div>
                 <div class="col-sm-6 col-lg-3">
-                    <label class="form-label" for="sla-year">Tahun</label>
+                    <label class="form-label" for="sla-year">Year</label>
                     <input id="sla-year" v-model.number="year" type="number" min="2000" max="2100" class="form-control" :disabled="loading" @change="loadReport" />
                 </div>
                 <div class="col-sm-12 col-lg-6">
                     <label class="form-label" for="sla-monitor">Monitor</label>
                     <select id="sla-monitor" v-model="selectedMonitor" class="form-select" :disabled="loading" @change="loadReport">
-                        <option value="">Semua Monitor</option>
+                        <option value="">All Monitors</option>
                         <option v-for="monitor in monitors" :key="monitor.id" :value="String(monitor.id)">
                             {{ monitor.name }}
                         </option>
@@ -38,17 +38,17 @@
         </div>
 
         <div class="print-title">
-            <h1>Laporan SLA &amp; MTTR</h1>
+            <h1>SLA &amp; MTTR Report</h1>
             <div>{{ periodLabel }}</div>
         </div>
 
         <div class="summary-grid">
             <div class="summary-card shadow-box">
-                <div class="summary-label">Rata-rata SLA</div>
+                <div class="summary-label">Average SLA</div>
                 <div class="summary-value">{{ formatPercent(summary.averageSla) }}</div>
             </div>
             <div class="summary-card shadow-box">
-                <div class="summary-label">Total Insiden</div>
+                <div class="summary-label">Total Incidents</div>
                 <div class="summary-value">{{ summary.totalIncidents }}</div>
             </div>
             <div class="summary-card shadow-box">
@@ -56,7 +56,7 @@
                 <div class="summary-value">{{ formatDuration(summary.totalDowntimeSeconds) }}</div>
             </div>
             <div class="summary-card shadow-box">
-                <div class="summary-label">Rata-rata MTTR</div>
+                <div class="summary-label">Average MTTR</div>
                 <div class="summary-value">{{ formatDuration(summary.averageMttrSeconds) }}</div>
             </div>
         </div>
@@ -64,14 +64,14 @@
         <div class="shadow-box report-table-wrapper">
             <div v-if="loading" class="text-center text-secondary py-5">
                 <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                Memuat laporan...
+                Loading report...
             </div>
             <table v-else-if="reports.length > 0" class="table table-borderless report-table">
                 <thead>
                     <tr>
-                        <th>Nama Monitor</th>
+                        <th>Monitor Name</th>
                         <th>Uptime / SLA</th>
-                        <th>Jumlah Insiden</th>
+                        <th>Incidents</th>
                         <th>Total Downtime</th>
                         <th>MTTR</th>
                     </tr>
@@ -87,7 +87,7 @@
                 </tbody>
             </table>
             <div v-else class="text-center text-secondary py-5">
-                Tidak ada data laporan untuk periode ini.
+                No report data for this period.
             </div>
         </div>
     </div>
@@ -120,18 +120,18 @@ export default {
             reportRequestId: 0,
             loading: false,
             monthOptions: [
-                { value: 1, label: "Januari" },
-                { value: 2, label: "Februari" },
-                { value: 3, label: "Maret" },
+                { value: 1, label: "January" },
+                { value: 2, label: "February" },
+                { value: 3, label: "March" },
                 { value: 4, label: "April" },
-                { value: 5, label: "Mei" },
-                { value: 6, label: "Juni" },
-                { value: 7, label: "Juli" },
-                { value: 8, label: "Agustus" },
+                { value: 5, label: "May" },
+                { value: 6, label: "June" },
+                { value: 7, label: "July" },
+                { value: 8, label: "August" },
                 { value: 9, label: "September" },
-                { value: 10, label: "Oktober" },
+                { value: 10, label: "October" },
                 { value: 11, label: "November" },
-                { value: 12, label: "Desember" },
+                { value: 12, label: "December" },
             ],
         };
     },
@@ -211,14 +211,14 @@ export default {
             const hours = Math.floor(rounded / 3600);
             const minutes = Math.floor((rounded % 3600) / 60);
             if (hours > 0) {
-                return `${hours}j ${minutes}m`;
+                return `${hours}h ${minutes}m`;
             }
             return `${minutes}m`;
         },
 
         exportCsv() {
             const rows = [
-                ["Nama Monitor", "Uptime/SLA (%)", "Jumlah Insiden", "Total Downtime", "MTTR"],
+                ["Monitor Name", "Uptime/SLA (%)", "Incidents", "Total Downtime", "MTTR"],
                 ...this.reports.map((report) => [
                     report.monitorName,
                     report.sla === null ? "-" : report.sla.toFixed(2),

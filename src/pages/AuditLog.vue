@@ -3,7 +3,7 @@
         <h1 class="mb-3">Audit Log &amp; IT Ops</h1>
 
         <div v-if="effectiveRole === 'admin'" class="shadow-box mb-3">
-            <h2 class="h5">Role Operasional</h2>
+            <h2 class="h5">Operational Roles</h2>
             <div class="table-responsive">
                 <table class="table table-borderless">
                     <thead><tr><th>User</th><th>Role</th><th></th></tr></thead>
@@ -11,7 +11,7 @@
                         <tr v-for="user in users" :key="user.username">
                             <td>
                                 {{ user.username }}
-                                <span v-if="user.username === currentUsername" class="text-secondary">(Anda)</span>
+                                <span v-if="user.username === currentUsername" class="text-secondary">(You)</span>
                             </td>
                             <td>
                                 <select
@@ -32,7 +32,7 @@
                                     :disabled="user.username === currentUsername || user.saving || user.draftRole === user.role"
                                     @click="saveRole(user)"
                                 >
-                                    Simpan
+                                    Save
                                 </button>
                             </td>
                         </tr>
@@ -42,19 +42,19 @@
         </div>
 
         <div v-if="effectiveRole !== 'viewer'" class="shadow-box mb-3">
-            <h2 class="h5">Aturan Eskalasi</h2>
+            <h2 class="h5">Escalation Rules</h2>
             <div class="row g-3 align-items-end">
                 <div class="col-md-6">
                     <label class="form-label" for="escalation-monitor">Monitor</label>
                     <select id="escalation-monitor" v-model="selectedMonitor" class="form-select" @change="loadRule">
-                        <option value="">Pilih monitor</option>
+                        <option value="">Select monitor</option>
                         <option v-for="monitor in monitors" :key="monitor.id" :value="String(monitor.id)">
                             {{ monitor.name }}
                         </option>
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label" for="escalation-minutes">Escalate setelah (menit)</label>
+                    <label class="form-label" for="escalation-minutes">Escalate after (minutes)</label>
                     <input id="escalation-minutes" v-model.number="thresholdMinutes" type="number" min="1" class="form-control" />
                 </div>
                 <div class="col-md-3">
@@ -64,17 +64,17 @@
                         :disabled="!selectedMonitor || savingRule || !ruleDirty"
                         @click="saveRule"
                     >
-                        Simpan Aturan
+                        Save Rule
                     </button>
                 </div>
             </div>
         </div>
 
         <div class="shadow-box">
-            <h2 class="h5">Audit Log Aktivitas IT Ops</h2>
+            <h2 class="h5">IT Ops Activity Audit Log</h2>
             <div class="table-responsive audit-log-table-wrapper">
                 <table v-if="logs.length > 0" class="table table-borderless mb-0 audit-log-table">
-                    <thead><tr><th>Waktu WIB</th><th>User</th><th>Aksi</th><th>Target</th><th>Detail</th></tr></thead>
+                    <thead><tr><th>Time (WIB)</th><th>User</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
                     <tbody>
                         <tr v-for="log in logs" :key="log.id">
                             <td>{{ formatWib(log.created_at) }}</td>
@@ -85,7 +85,7 @@
                         </tr>
                     </tbody>
                 </table>
-                <div v-else class="text-secondary text-center py-4">Belum ada aktivitas audit.</div>
+                <div v-else class="text-secondary text-center py-4">No audit activity yet.</div>
             </div>
         </div>
     </div>
@@ -169,14 +169,14 @@ export default {
         saveRole(user) {
             const newRole = user.draftRole;
             if (!["admin", "operator", "viewer"].includes(newRole)) {
-                this.$root.toastError("Role tidak valid");
+                this.$root.toastError("Invalid role");
                 return;
             }
             if (newRole === user.role) {
                 return;
             }
             if (user.username === this.currentUsername) {
-                this.$root.toastError("Tidak dapat mengubah role akun sendiri");
+                this.$root.toastError("Cannot change your own account role");
                 return;
             }
             if (user.saving) {
@@ -187,7 +187,7 @@ export default {
                 user.saving = false;
                 if (!res || !res.ok) {
                     user.draftRole = user.role;
-                    this.$root.toastError((res && res.msg) || "Gagal mengubah role");
+                    this.$root.toastError((res && res.msg) || "Failed to update role");
                     return;
                 }
                 user.role = newRole;
@@ -215,7 +215,7 @@ export default {
             }
             const threshold = Number(this.thresholdMinutes);
             if (!Number.isInteger(threshold) || threshold < 1) {
-                this.$root.toastError("Threshold eskalasi tidak valid");
+                this.$root.toastError("Invalid escalation threshold");
                 return;
             }
             if (this.savedThresholdMinutes !== null && threshold === this.savedThresholdMinutes) {
@@ -225,7 +225,7 @@ export default {
             this.$root.getSocket().emit("setEscalationRule", Number(this.selectedMonitor), threshold, (res) => {
                 this.savingRule = false;
                 if (!res || !res.ok) {
-                    this.$root.toastError((res && res.msg) || "Gagal menyimpan aturan eskalasi");
+                    this.$root.toastError((res && res.msg) || "Failed to save escalation rule");
                     return;
                 }
                 this.savedThresholdMinutes = threshold;
