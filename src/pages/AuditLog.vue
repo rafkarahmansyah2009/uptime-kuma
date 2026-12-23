@@ -39,6 +39,34 @@
                     </tbody>
                 </table>
             </div>
+            <hr />
+            <h3 class="h6">Tambah Akun Baru</h3>
+            <form class="row g-3 align-items-end" @submit.prevent="createUser">
+                <div class="col-md-4">
+                    <label class="form-label" for="new-it-ops-username">Username</label>
+                    <input id="new-it-ops-username" v-model="newUser.username" type="text" class="form-control" autocomplete="username" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="new-it-ops-password">Password</label>
+                    <input id="new-it-ops-password" v-model="newUser.password" type="password" class="form-control" minlength="8" autocomplete="new-password" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="new-it-ops-role">Role</label>
+                    <select id="new-it-ops-role" v-model="newUser.role" class="form-select">
+                        <option value="admin">admin</option>
+                        <option value="operator">operator</option>
+                        <option value="viewer">viewer</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100" :disabled="creatingUser">
+                        {{ creatingUser ? "Creating..." : "Tambah Akun" }}
+                    </button>
+                </div>
+            </form>
+            <div v-if="createUserMessage" class="mt-3" :class="createUserMessageClass" role="status">
+                {{ createUserMessage }}
+            </div>
         </div>
 
         <div v-if="effectiveRole !== 'viewer'" class="shadow-box mb-3">
@@ -105,6 +133,14 @@ export default {
             thresholdMinutes: 15,
             savedThresholdMinutes: null,
             savingRule: false,
+            newUser: {
+                username: "",
+                password: "",
+                role: "viewer",
+            },
+            creatingUser: false,
+            createUserMessage: "",
+            createUserMessageClass: "",
         };
     },
     computed: {
@@ -193,6 +229,47 @@ export default {
                 user.role = newRole;
                 this.loadLogs();
             });
+        },
+        createUser() {
+            const username = this.newUser.username.trim();
+            const password = this.newUser.password;
+            if (!username) {
+                this.showCreateUserMessage("Username tidak boleh kosong", false);
+                return;
+            }
+            if (password.length < 8) {
+                this.showCreateUserMessage("Password minimal 8 karakter", false);
+                return;
+            }
+            if (!["admin", "operator", "viewer"].includes(this.newUser.role) || this.creatingUser) {
+                return;
+            }
+
+            this.creatingUser = true;
+            this.createUserMessage = "";
+            this.$root.getSocket().emit("createItOpsUser", username, password, this.newUser.role, (res) => {
+                this.creatingUser = false;
+                if (!res || !res.ok) {
+                    this.showCreateUserMessage((res && res.msg) || "Gagal membuat akun", false);
+                    return;
+                }
+                this.showCreateUserMessage(`Akun ${res.username} berhasil dibuat`, true);
+                this.newUser = {
+                    username: "",
+                    password: "",
+                    role: "viewer",
+                };
+                this.loadState();
+            });
+        },
+        showCreateUserMessage(message, success) {
+            this.createUserMessage = message;
+            this.createUserMessageClass = success ? "text-success" : "text-danger";
+            if (success) {
+                this.$root.toastSuccess(message);
+            } else {
+                this.$root.toastError(message);
+            }
         },
         loadRule() {
             if (!this.selectedMonitor) {

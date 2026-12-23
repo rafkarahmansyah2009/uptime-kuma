@@ -1,6 +1,8 @@
 const dayjs = require("dayjs");
 const { R } = require("redbean-node");
 const { checkLogin } = require("../util");
+const { authInternal, genInternalEmail } = require("../better-auth");
+const { hashPassword } = require("better-auth/crypto");
 
 /**
  * Resolve operational role for a username and base auth role.
@@ -204,6 +206,70 @@ module.exports.itOpsSocketHandler = (socket) => {
                 socket.nsp.to(targetUser.id).emit("opsRole", role);
             }
             callback({ ok: true, username: targetUsername, role, previousRole: oldRole });
+        } catch (error) {
+            callback({ ok: false, msg: error.message });
+        }
+    });
+
+    socket.on("createItOpsUser", async (username, password, role, callback) => {
+        try {
+            checkLogin(socket);
+            const actorRole = await getOpsRole(socket);
+            if (actorRole !== "admin") {
+                throw new Error(`Admin role required to create users (current role: ${actorRole})`);
+            }
+            if (typeof username !== "string" || !username.trim()) {
+                throw new Error("Username is required");
+            }
+            if (typeof password !== "string" || password.length < 8) {
+                throw new Error("Password must be at least 8 characters");
+            }
+            if (!["admin", "operator", "viewer"].includes(role)) {
+                throw new Error("Invalid role");
+            }
+
+            const targetUsername = username.trim();
+            const existingUser = await R.findOne("better_auth_user", " username = ? ", [targetUsername]);
+            if (existingUser) {
+                throw new Error("Username already exists");
+            }
+
+            const internalAdapter = await authInternal();
+            const hashedPassword = await hashPassword(password);
+            const user = await internalAdapter.createUser({
+                name: targetUsername,
+                email: genInternalEmail(),
+                emailVerified: false,
+                username: targetUsername,
+                displayUsername: targetUsername,
+                role: role === "admin" ? "admin" : "user",
+                banned: false,
+            }, { method: "admin" });
+
+            if (!user) {
+                throw new Error("Failed to create user");
+            }
+
+            try {
+                await internalAdapter.linkAccount({
+                    userId: user.id,
+                    providerId: "credential",
+                    accountId: user.id,
+                    password: hashedPassword,
+                });
+            } catch (error) {
+                await R.knex("better_auth_account").where({ userId: user.id }).del();
+                await R.knex("better_auth_user").where({ id: user.id }).del();
+                throw error;
+            }
+
+            const updatedAt = R.isoDateTime(dayjs.utc());
+            await R.knex("it_ops_user_role")
+                .insert({ username: targetUsername, role, updated_at: updatedAt })
+                .onConflict("username")
+                .merge({ role, updated_at: updatedAt });
+            await audit(socket.username || socket.userID, "create_user", targetUsername, `Created account with role ${role}`);
+            callback({ ok: true, username: targetUsername, role });
         } catch (error) {
             callback({ ok: false, msg: error.message });
         }
