@@ -5,39 +5,41 @@
         <div v-if="effectiveRole === 'admin'" class="shadow-box mb-3">
             <h2 class="h5">Operational Roles</h2>
             <div class="table-responsive">
-                <table class="table table-borderless">
-                    <thead><tr><th>User</th><th>Role</th><th></th></tr></thead>
-                    <tbody>
-                        <tr v-for="user in users" :key="user.username">
-                            <td>
-                                {{ user.username }}
-                                <span v-if="user.username === currentUsername" class="text-secondary">(You)</span>
-                            </td>
-                            <td>
-                                <select
-                                    v-model="user.draftRole"
-                                    class="form-select form-select-sm"
-                                    aria-label="Role"
-                                    :disabled="user.username === currentUsername || user.saving"
-                                >
-                                    <option value="admin">admin</option>
-                                    <option value="operator">operator</option>
-                                    <option value="viewer">viewer</option>
-                                </select>
-                            </td>
-                            <td>
-                                <button
-                                    type="button"
-                                    class="btn btn-sm btn-primary"
-                                    :disabled="user.username === currentUsername || user.saving || user.draftRole === user.role"
-                                    @click="saveRole(user)"
-                                >
-                                    Save
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div class="roles-list-scroll">
+                    <table class="table table-borderless">
+                        <thead><tr><th>User</th><th>Role</th><th></th></tr></thead>
+                        <tbody>
+                            <tr v-for="user in users" :key="user.username">
+                                <td>
+                                    {{ user.username }}
+                                    <span v-if="user.username === currentUsername" class="text-secondary">(You)</span>
+                                </td>
+                                <td>
+                                    <select
+                                        v-model="user.draftRole"
+                                        class="form-select form-select-sm"
+                                        aria-label="Role"
+                                        :disabled="user.username === currentUsername || user.saving"
+                                    >
+                                        <option value="admin">admin</option>
+                                        <option value="operator">operator</option>
+                                        <option value="viewer">viewer</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-primary"
+                                        :disabled="user.username === currentUsername || user.saving || user.draftRole === user.role"
+                                        @click="saveRole(user)"
+                                    >
+                                        Save
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
             <hr />
             <h3 class="h6">Tambah Akun Baru</h3>
@@ -104,7 +106,7 @@
                 <table v-if="logs.length > 0" class="table table-borderless mb-0 audit-log-table">
                     <thead><tr><th>Time (WIB)</th><th>User</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
                     <tbody>
-                        <tr v-for="log in logs" :key="log.id">
+                        <tr v-for="log in paginatedLogs" :key="log.id">
                             <td>{{ formatWib(log.created_at) }}</td>
                             <td>{{ log.username }}</td>
                             <td>{{ log.action }}</td>
@@ -114,6 +116,28 @@
                     </tbody>
                 </table>
                 <div v-else class="text-secondary text-center py-4">No audit activity yet.</div>
+            </div>
+            <div
+                v-if="logs.length > pageSize"
+                class="audit-log-pagination mt-3 d-flex align-items-center"
+            >
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary me-2"
+                    :disabled="currentPage === 1"
+                    @click="previousPage"
+                >
+                    Previous
+                </button>
+                <span class="text-secondary me-1">Page {{ currentPage }} of {{ totalPages }}</span>
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    :disabled="currentPage === totalPages"
+                    @click="nextPage"
+                >
+                    Next
+                </button>
             </div>
         </div>
     </div>
@@ -133,6 +157,8 @@ export default {
             thresholdMinutes: 15,
             savedThresholdMinutes: null,
             savingRule: false,
+            currentPage: 1,
+            pageSize: 10,
             newUser: {
                 username: "",
                 password: "",
@@ -155,6 +181,13 @@ export default {
                 return true;
             }
             return Number(this.thresholdMinutes) !== Number(this.savedThresholdMinutes);
+        },
+        totalPages() {
+            return Math.max(1, Math.ceil(this.logs.length / this.pageSize));
+        },
+        paginatedLogs() {
+            const start = (this.currentPage - 1) * this.pageSize;
+            return this.logs.slice(start, start + this.pageSize);
         },
     },
     mounted() {
@@ -199,8 +232,20 @@ export default {
             socket.emit("getItOpsAuditLogs", (res) => {
                 if (res.ok) {
                     this.logs = res.logs || [];
+                    // Mulai ulang dari halaman 1 agar aktivitas terbaru langsung muncul
+                    this.currentPage = 1;
                 }
             });
+        },
+        previousPage() {
+            if (this.currentPage > 1) {
+                this.currentPage--;
+            }
+        },
+        nextPage() {
+            if (this.currentPage < this.totalPages) {
+                this.currentPage++;
+            }
         },
         saveRole(user) {
             const newRole = user.draftRole;
@@ -344,5 +389,13 @@ export default {
 
 .audit-log-table {
     min-width: 560px;
+}
+
+.roles-list-scroll {
+    max-height: 280px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
 }
 </style>
